@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Heliopause</title>
+<meta name="claude:search" content="Heliopause is a 3D starship combat game played in the browser. Pick one of six capital ships, manage power and four shield facings, fire broadsides and torpedoes, and fight a basalt-and-ember enemy fleet through five missions and an endless mode. Also described as a space ship game, tactical space shooter or starship bridge game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Space battle view"></canvas>
+<div id="load"><h1>Heliopause</h1><div class="bar"><i id="loadbar"></i></div><p id="loadmsg">Fuelling the fleet</p></div>
+
+<main id="hangar" hidden>
+  <header><h1>Heliopause</h1><p>The Ember Tithe are stealing stars. Take a ship and stop them.</p></header>
+  <section id="missions" aria-label="Missions"></section>
+  <aside id="dossier"><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p>
+    <h3>Refit <span id="purse"></span></h3><div id="refit"></div></aside>
+  <footer><div id="fleet" role="group" aria-label="Choose a ship"></div>
+    <div id="go"><div id="diff" role="group" aria-label="Difficulty"></div><button id="launch">Launch</button></div></footer>
+</main>
+
+<div id="hud" hidden>
+  <div id="marks"></div><div id="nums"></div><div id="hurt"></div>
+  <div id="objective"><b id="goal"></b><span id="protect"></span></div>
+  <div id="target"><canvas id="tcv" width="220" height="220"></canvas><div><b id="tname"></b><small id="tcls"></small><div class="hp foe"><i id="thull"></i></div><small id="tinfo"></small></div></div>
+  <div id="comms" aria-live="polite"><b></b><p></p></div>
+  <div id="warn" role="status"></div>
+  <div id="own"><canvas id="ocv" width="300" height="300"></canvas><div class="hp"><i id="ohull"></i></div><div id="ohtxt"></div></div>
+  <div id="power" role="group" aria-label="Power"></div>
+  <div id="skills" role="group" aria-label="Abilities"></div>
+  <div id="throttle" role="slider" aria-label="Throttle" tabindex="-1"><i></i><span id="spd"></span></div>
+  <canvas id="radar" width="300" height="300" aria-label="Radar"></canvas>
+  <div id="stick"><i></i></div>
+  <div id="tbtn"><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
+  <div id="top"><button id="bcam">Camera: target</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
+</div>
+
+<dialog id="dlg"><h2></h2><div class="body"></div><div class="row"></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body></html>
