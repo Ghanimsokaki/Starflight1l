@@ -28,7 +28,7 @@ export class HUD {
   number(p, n, cls) { const q = this.nums[this.ni = ((this.ni || 0) + 1) % 26]; q.t = 0.9; q.p.copy(p); q.p.y += 8; q.s.textContent = n; q.s.className = cls; q.dx = (Math.random() - 0.5) * 50; }
   dial(cv, s, icon, foe) {
     const c = cv.getContext('2d'), W = cv.width, m = W / 2; c.clearRect(0, 0, W, W); if (icon?.complete && icon.naturalWidth) { c.save(); c.translate(m, m); c.rotate(-Math.PI / 2); c.globalAlpha = 0.95; const k = W * 0.62; c.drawImage(icon, -k / 2, -k / 2, k, k); c.restore(); }
-    s.sh.forEach((h, i) => { const f = h / s.shMax, a = -Math.PI / 2 + i * Math.PI / 2, g = 0.09; c.lineWidth = W * 0.05; c.strokeStyle = '#ffffff22'; c.beginPath(); c.arc(m, m, W * 0.44, a - Math.PI / 4 + g, a + Math.PI / 4 - g); c.stroke(); if (f > 0.01) { c.strokeStyle = foe ? '#ff7a45' : f > 0.35 ? '#4b9bff' : '#ffc65c'; const w = (Math.PI / 4 - g) * f; c.beginPath(); c.arc(m, m, W * 0.44, a - w, a + w); c.stroke(); } });
+    s.sh.forEach((h, i) => { const f = h / s.shMax, a = -Math.PI / 2 + i * Math.PI / 2, g = 0.09; c.lineWidth = W * 0.05; c.strokeStyle = '#ffffff22'; c.beginPath(); c.arc(m, m, W * 0.44, a - Math.PI / 4 + g, a + Math.PI / 4 - g); c.stroke(); if (f > 0.01) { c.strokeStyle = foe ? '#' + s.tint.getHexString() : f > 0.35 ? '#' + s.tint.getHexString() : '#ffc65c'; const w = (Math.PI / 4 - g) * f; c.beginPath(); c.arc(m, m, W * 0.44, a - w, a + w); c.stroke(); } });
   }
   frame(dt, cam, W, H, follow) {
     const g = this.g, p = g.player, t = p.target; this.k = (this.k || 0) + 1;
@@ -38,7 +38,7 @@ export class HUD {
     if (this.k % 3 === 0) {
       this.dial($('ocv'), p, this.icons[p.type]); set($('ohull'), 'width', (p.hull / p.hullMax * 100).toFixed(1) + '%'); set($('ohull'), 'background', p.hull < p.hullMax * 0.3 ? 'var(--ember)' : 'var(--ink)'); set($('ohtxt'), 'text', g.touch ? `Hull ${Math.ceil(p.hull)}` : `Hull ${Math.ceil(p.hull)} · Charge ${Math.round(p.energy)}%`);
       set($('target'), 'cls', t ? '' : 'off');
-      if (t) { this.dial($('tcv'), t, this.icons[t.type], true); set($('tname'), 'text', t.def.name); const sealed = g.sealed(t); set($('tcls'), 'text', sealed ? 'Shielded by its anchors' : t.def.cls); set($('thull'), 'width', (t.hull / t.hullMax * 100).toFixed(1) + '%'); const n = p.def.weapons.filter(w => w.kind !== 'nova'), b = n.filter(w => p.bears(w, t)).length; set($('tinfo'), 'text', `${(p.pos.distanceTo(t.pos) / 100).toFixed(1)} km · ${b} of ${n.length} guns bear`); }
+      if (t) { this.dial($('tcv'), t, this.icons[t.type], true); set($('tname'), 'text', t.def.name); const sealed = g.sealed(t); set($('tcls'), 'text', sealed ? 'Shielded by its anchors' : t.def.cls); set($('thull'), 'width', (t.hull / t.hullMax * 100).toFixed(1) + '%'); const n = p.def.weapons.filter(w => w.kind !== 'nova'), b = n.filter(w => p.bears(w, t)).length; set($('tinfo'), 'text', `${(p.pos.distanceTo(t.pos) / 100).toFixed(1)} km · ${b} of ${n.length} guns bear${['burn', 'frost', 'stun', 'beacon'].filter(k => t.fx[k] > 0).map(k => ' · ' + ({ burn: 'burning', frost: 'frozen', stun: 'stunned', beacon: 'marked' })[k]).join('')}`); }
       for (const b of $('power').children) { const k = b.dataset.k, on = p.focus === k; set(b, 'cls', on ? 'on' : ''); const val = k === 'even' ? (on ? '100%' : '0%') : p.power[k] + '%'; if (b._p !== val) { b._p = val; b.style.setProperty('--p', val); } }
       this.radar(p, t);
     }

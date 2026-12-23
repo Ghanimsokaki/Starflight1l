@@ -24,7 +24,7 @@ export const FLEET = {
   equinox: { name: 'Equinox', cls: 'Science vessel', hull: 980, shield: 620, speed: 86, turn: 0.58, price: 350, rank: 1,
     weapons: [lance(38), lance(38), lance(38, 180), nova(230)], sig: 'tide', blurb: 'Two hulls and one great hoop. Pushes a whole fleet away with a wave of gravity.' },
   solstice: { name: 'Solstice', cls: 'Heavy escort', hull: 1150, shield: 500, speed: 98, turn: 0.7, price: 600, rank: 2,
-    weapons: [cannon(31), cannon(31), cannon(31), cannon(31), lance(36, 180), nova(260, 5.5)], sig: 'barrage', blurb: 'Three raked engines and a hammer for a face.' },
+    weapons: [cannon(31), cannon(31), cannon(31), cannon(31), lance(36, 180), nova(260, 5.5)], sig: 'storm', blurb: 'Three raked engines and a hammer for a face.' },
   analemma: { name: 'Analemma', cls: 'Long-range explorer', hull: 1300, shield: 600, speed: 92, turn: 0.54, price: 800, rank: 3,
     weapons: [lance(43), lance(43), lance(43, 180), nova(240)], sig: 'mend', blurb: 'Bent into the path the sun draws in a year. Heals every friendly ship near it.' },
   umbra: { name: 'Umbra', cls: 'Shadow raider', hull: 860, shield: 420, speed: 112, turn: 0.86, price: 1000, rank: 4,
@@ -85,6 +85,7 @@ export const ABILITIES = {
 export const SIGNATURES = {
   lock: { name: 'Kill lock', cd: 34, tip: 'Your target takes 60% more damage for 10 seconds' },
   tide: { name: 'Gravity tide', cd: 40, tip: 'Hurls every nearby enemy away' },
+  storm: { name: 'Sunstorm', cd: 44, tip: 'Eighteen seeking bolts, shared between every enemy in range' },
   mend: { name: 'Second sunrise', cd: 48, tip: 'Restores hull and shields for you and nearby friends' },
   blink: { name: 'Shadow step', cd: 32, tip: 'Appear behind your target with triple damage' },
   muster: { name: 'Muster', cd: 75, tip: 'Two warships join you for 50 seconds' },

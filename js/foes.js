@@ -1,6 +1,7 @@
 // The Ember Tithe: basalt claws grown around captured star-fragments. All geometry is built here, facing +X.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EMBERS } from './liveries.js';
 import { gfx, rockMat, plateMat, emberMat, plated } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -28,9 +29,10 @@ function limb(pts, w, h = w, shape = 'claw', sides = 5, seg = 12) {
 const orb = (r, x = 0, y = 0, z = 0, sx = 1) => { const g = new THREE.IcosahedronGeometry(r, gfx.tier ? 5 : 2); g.scale(sx, 1, 1); g.translate(x, y, z); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 const turn = (g, ax, a) => { g['rotate' + ax](a); return g; };
 
+let hue; // set while a ship is being made
 function build(parts, scale) {
   const g = new THREE.Group();
-  for (const [k, mat] of [['rock', rockMat(scale)], ['plate', plateMat(scale)], ['ember', emberMat()]]) if (parts[k]?.length) { const m = new THREE.Mesh(mergeGeometries(parts[k]), mat); m.castShadow = m.receiveShadow = k !== 'ember'; g.add(m); }
+  for (const [k, mat] of [['rock', rockMat(scale, hue)], ['plate', plateMat(scale, hue?.[0])], ['ember', emberMat(hue)]]) if (parts[k]?.length) { const m = new THREE.Mesh(mergeGeometries(parts[k]), mat); m.castShadow = m.receiveShadow = k !== 'ember'; g.add(m); }
   return g;
 }
 
@@ -111,7 +113,7 @@ const MAKE = {
   },
 };
 const cache = {};
-export const foeModel = type => (cache[type] ||= MAKE[type]()).clone();
+export const foeModel = type => { hue = EMBERS[type]; return (cache[type] ||= MAKE[type]()).clone(); };
 
 // Ivory plating with lit windows, for hulls that arrive without a texture.
-export const plating = () => plated({ color: 0xc9ccd2, roughness: 0.42, metalness: 0.5, vertexColors: true }, { cell: 2.4, tone: 0.16, win: 0.5, paint: [0.05, 0.14, 0.42], depth: 0.05 });
+export const plating = (paintOver = '', sheen = '', L = {}) => plated({ color: 0xc9ccd2, roughness: L.rough ?? 0.42, metalness: L.metal ?? 0.5, vertexColors: true }, { cell: 2.4, tone: 0.16, win: 0.5, depth: 0.05, paintOver, sheen });

@@ -18,6 +18,8 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 **Explore the Reach** is an open world: twelve star systems and the open space between them. Fly anywhere, dock at stations for contracts, ships and refits, scan what you find, survey worlds, and pick your own fights. Set out from the title screen; there is no mission to choose. Story battles are offered at docks.
 
+Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, and so on.
+
 **Graphics** are chosen for your device, from light to high. Change them under the launch button.
 
 | Key | Action |
@@ -45,6 +47,7 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 - `js/foes.js`: the enemy ships, built in code
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
 - `js/ships.js`: the six newer fleet ships, scavengers and civilian traffic
+- `js/liveries.js`: each ship's paint, pattern, glow and gun power
 - `js/gfx.js`: picks the graphics level
 - `js/materials.js`: procedural hull plating, wear and windows
 - `js/warp.js`: the warp corridor

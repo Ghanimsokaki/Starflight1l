@@ -55,7 +55,7 @@ export class Kit {
     for (let k = 0; k < 4; k++) { this.strut(mat, at(0, k), at(n, k), r); for (let i = 0; i < n; i++) this.strut(mat, at(i, o[k]), at(i + 1, o[(k + 1) % 4]), r * 0.6); } return this; }
   clutter(n, R, y, h, seed = 1) { if (!gfx.tier) n = Math.round(n / 3); let s = seed * 7919; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = r() * 2 * P, w = 2 + r() * 6; this.box(r() < 0.6 ? 'grey' : 'dark', 2 + r() * 3, 2 + r() * h, w, C(a) * R, y + (r() - 0.5) * h, -S(a) * R, 0, a); } return this; }
   sub(speed, axis = 'y') { const k = new Kit(); k.speed = speed; k.axis = axis; this.subs.push(k); return k; }
-  done() { const g = new THREE.Group(); for (const m in this.parts) { const o = new THREE.Mesh(mergeGeometries(this.parts[m]), M[m]); o.castShadow = o.receiveShadow = !/warm|cool|red|gold|film|land|acid|ion|sunny/.test(m); if (m === 'hull' || m === 'night') o.userData.hull = 'Hull'; g.add(o); } if (this.drives) g.userData.drives = this.drives; for (const k of this.subs) { const o = k.done(); o.userData.spin = [k.axis, k.speed]; g.add(o); } return g; }
+  done() { const g = new THREE.Group(); for (const m in this.parts) { const o = new THREE.Mesh(mergeGeometries(this.parts[m]), M[m]); o.castShadow = o.receiveShadow = !/warm|cool|red|gold|film|land|acid|ion|sunny/.test(m); o.userData.mat = m; if (m === 'hull' || m === 'night') o.userData.hull = 'Hull'; g.add(o); } if (this.drives) g.userData.drives = this.drives; for (const k of this.subs) { const o = k.done(); o.userData.spin = [k.axis, k.speed]; g.add(o); } return g; }
 }
 export const ringOf = (n, fn, off = 0) => { for (let i = 0; i < n; i++) fn(i / n * 2 * P + off, i); };
 
