@@ -1,13 +1,13 @@
 // The Ember Tithe: basalt claws grown around captured star-fragments. All geometry is built here, facing +X.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rockMat, plateMat, emberMat, plated } from './materials.js';
+import { gfx, rockMat, plateMat, emberMat, plated } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // A tapered, faceted limb along a curve. shape 'claw' is thick at the root; 'leaf' is thick in the middle.
 const chip = (i, s) => 0.9 + 0.2 * Math.abs(Math.sin(i * 12.9898 + s * 78.233) * 43758.5453 % 1);
 function limb(pts, w, h = w, shape = 'claw', sides = 5, seg = 12) {
-  sides += 3; seg = Math.round(seg * 1.7);
+  if (gfx.tier) { sides += 3; seg = Math.round(seg * 1.7); }
   const c = new THREE.CatmullRomCurve3(pts), rings = [];
   for (let i = 0; i <= seg; i++) {
     const t = i / seg, p = c.getPoint(t), T = c.getTangent(t), up = Math.abs(T.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0);
@@ -25,12 +25,12 @@ function limb(pts, w, h = w, shape = 'claw', sides = 5, seg = 12) {
   if (V().fromBufferAttribute(n, sides * 6 * 1).dot(a.clone().sub(ctr)) < 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); }
   return g;
 }
-const orb = (r, x = 0, y = 0, z = 0, sx = 1) => { const g = new THREE.IcosahedronGeometry(r, 5); g.scale(sx, 1, 1); g.translate(x, y, z); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+const orb = (r, x = 0, y = 0, z = 0, sx = 1) => { const g = new THREE.IcosahedronGeometry(r, gfx.tier ? 5 : 2); g.scale(sx, 1, 1); g.translate(x, y, z); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 const turn = (g, ax, a) => { g['rotate' + ax](a); return g; };
 
 function build(parts, scale) {
   const g = new THREE.Group();
-  for (const [k, mat] of [['rock', rockMat(scale)], ['plate', plateMat(scale)], ['ember', emberMat]]) if (parts[k]?.length) { const m = new THREE.Mesh(mergeGeometries(parts[k]), mat); m.castShadow = m.receiveShadow = k !== 'ember'; g.add(m); }
+  for (const [k, mat] of [['rock', rockMat(scale)], ['plate', plateMat(scale)], ['ember', emberMat()]]) if (parts[k]?.length) { const m = new THREE.Mesh(mergeGeometries(parts[k]), mat); m.castShadow = m.receiveShadow = k !== 'ember'; g.add(m); }
   return g;
 }
 

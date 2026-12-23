@@ -26,7 +26,7 @@ export class HUD {
   hurt() { this.ht = 0.5; }
   number(p, n, cls) { const q = this.nums[this.ni = ((this.ni || 0) + 1) % 26]; q.t = 0.9; q.p.copy(p); q.p.y += 8; q.s.textContent = n; q.s.className = cls; q.dx = (Math.random() - 0.5) * 50; }
   dial(cv, s, icon, foe) {
-    const c = cv.getContext('2d'), W = cv.width, m = W / 2; c.clearRect(0, 0, W, W); if (icon) { c.save(); c.translate(m, m); c.rotate(-Math.PI / 2); c.globalAlpha = 0.95; const k = W * 0.62; c.drawImage(icon, -k / 2, -k / 2, k, k); c.restore(); }
+    const c = cv.getContext('2d'), W = cv.width, m = W / 2; c.clearRect(0, 0, W, W); if (icon?.complete && icon.naturalWidth) { c.save(); c.translate(m, m); c.rotate(-Math.PI / 2); c.globalAlpha = 0.95; const k = W * 0.62; c.drawImage(icon, -k / 2, -k / 2, k, k); c.restore(); }
     s.sh.forEach((h, i) => { const f = h / s.shMax, a = -Math.PI / 2 + i * Math.PI / 2, g = 0.09; c.lineWidth = W * 0.05; c.strokeStyle = '#ffffff22'; c.beginPath(); c.arc(m, m, W * 0.44, a - Math.PI / 4 + g, a + Math.PI / 4 - g); c.stroke(); if (f > 0.01) { c.strokeStyle = foe ? '#ff7a45' : f > 0.35 ? '#4b9bff' : '#ffc65c'; const w = (Math.PI / 4 - g) * f; c.beginPath(); c.arc(m, m, W * 0.44, a - w, a + w); c.stroke(); } });
   }
   frame(dt, cam, W, H, follow) {

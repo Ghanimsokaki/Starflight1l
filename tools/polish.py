@@ -1,10 +1,11 @@
 """Polish a ship GLB: adds mirrored surface detail and bakes ambient occlusion into vertex colours.
-Usage: python3 polish.py in.glb out.glb [seed]     Needs: numpy trimesh embreex"""
+Usage: python3 polish.py in.glb out.glb [seed] [--lite]   (--lite: baked shading only, for light graphics)
+    Needs: numpy trimesh embreex"""
 import json, struct, sys
 import numpy as np, trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 
-src, dst = sys.argv[1:3]; rng = np.random.default_rng(int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+LITE = '--lite' in sys.argv; sys.argv = [a for a in sys.argv if a != '--lite']; src, dst = sys.argv[1:3]; rng = np.random.default_rng(int(sys.argv[3]) if len(sys.argv) > 3 else 7)
 raw = open(src, 'rb').read(); n = struct.unpack_from('<I', raw, 12)[0]; J = json.loads(raw[20:20 + n]); BIN = raw[28 + n:]
 CT = {5120: 'i1', 5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 def acc(i):
@@ -67,7 +68,7 @@ H = soup[HULL]; e1, e2 = H[:, 1, :3]-H[:, 0, :3], H[:, 2, :3]-H[:, 0, :3]; ar = 
 up = np.abs(H[:, :, 4].mean(1)) > .85; c = (H[up][:, :, :3].mean(1) * ar[up][:, None]).sum(0) / max(ar[up].sum(), 1e-6)  # saucer centre
 kinds = [(turret, 3, 2.6), (dome, 5, 1.5), (mast, 3, 1.2), (vent, 8, 1.8), (hatch, 7, 1.1), (conduit, 6, 3.2), (cluster, 12, 1.9), (plate, 34, 2.2)]; placed, extra = [], {}
 k = np.clip(size / 85, .55, 1.25)
-for fn, count, rad in kinds:
+for fn, count, rad in ([] if LITE else kinds):
     done = 0; rad *= k
     for _ in range(count * 60):
         if done >= count: break
@@ -102,7 +103,7 @@ def split(t, L):
             out += [np.stack(q, 1) for q in f]
         t = np.concatenate(out); t[:, :, 3:6] = unit(t[:, :, 3:6])
     return t
-soup = {m: split(t, size/16) if m in (HULL, PAINT, DARK) else t for m, t in soup.items()}
+soup = {m: split(t, size/(7 if LITE else 16)) if m in (HULL, PAINT, DARK) else t for m, t in soup.items()}
 
 # ---- ambient occlusion: 64 cosine-weighted rays a vertex ----------------------------------------------
 T = np.concatenate(list(soup.values())); scene = RayMeshIntersector(trimesh.Trimesh(T[:, :, :3].reshape(-1, 3), np.arange(len(T)*3).reshape(-1, 3), process=False))

@@ -17,7 +17,7 @@
   <aside id="dossier"><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p>
     <h3>Refit <span id="purse"></span></h3><div id="refit"></div></aside>
   <footer><div id="fleet" role="group" aria-label="Choose a ship"></div>
-    <div id="go"><div id="diff" role="group" aria-label="Difficulty"></div><button id="launch">Launch</button></div></footer>
+    <div id="go"><div id="diff" role="group" aria-label="Difficulty"></div><button id="launch">Launch</button><button id="gfx"></button></div></footer>
 </main>
 
 <div id="hud" hidden>
@@ -36,6 +36,9 @@
   <div id="top"><button id="bcam">Camera: target</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
 </div>
 
+<div id="flash"></div>
+<div id="busy" hidden><p></p><div class="bar"><i></i></div></div>
+<div id="lost" hidden><p>The graphics driver stopped. Your progress is saved.</p><button onclick="location.reload()">Restart in light mode</button></div>
 <dialog id="chart" aria-label="Star chart"><h2>Star chart</h2><div class="map"></div><div id="cinfo"><div><b></b><p></p></div><button id="cgo">Warp</button><button id="cclose">Close</button></div></dialog>
 <dialog id="dlg"><h2></h2><div class="body"></div><div class="row"></div></dialog>
 <script type="module" src="js/main.js"></script>

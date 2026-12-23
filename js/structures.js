@@ -1,38 +1,40 @@
 // Stations, yards, gates and traffic. Built from simple parts, merged by material; groups with userData.spin turn slowly.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { plated, patch, clock, NOISE, deadMat } from './materials.js';
+import { plated, patch, shader, gfx, clock, NOISE, deadMat } from './materials.js';
 import { foeModel } from './foes.js';
 const P = Math.PI, C = Math.cos, S = Math.sin;
-const glow = (c, i) => new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: i });
-const M = {
-  ivory: plated({ color: 0xbfbdb6, roughness: 0.5, metalness: 0.35 }, { cell: 9, tone: 0.12, win: 0.5, paint: [0.05, 0.13, 0.36], depth: 0.05, wear: 0.45 }),
-  grey: plated({ color: 0x7d838c, roughness: 0.5, metalness: 0.7 }, { cell: 5, tone: 0.22, depth: 0.12 }),
-  dark: plated({ color: 0x272b33, roughness: 0.55, metalness: 0.75 }, { cell: 4, tone: 0.3, depth: 0.1 }),
-  blue: plated({ color: 0x24478c, roughness: 0.42, metalness: 0.5 }, { cell: 6, tone: 0.16, depth: 0.1 }),
-  rust: plated({ color: 0x6e5a4c, roughness: 0.65, metalness: 0.5 }, { cell: 14, tone: 0.14, depth: 0.06, wear: 0.7 }),
-  cell: patch(new THREE.MeshStandardMaterial({ color: 0x0c1c4a, roughness: 0.18, metalness: 0.8, side: THREE.DoubleSide }), `
+const glow = (c, i) => new (gfx.tier ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ color: 0, emissive: c, emissiveIntensity: i });
+const RECIPES = {
+  ivory: () => plated({ color: 0xbfbdb6, roughness: 0.5, metalness: 0.35 }, { cell: 9, tone: 0.12, win: 0.5, paint: [0.05, 0.13, 0.36], depth: 0.05, wear: 0.45 }),
+  grey: () => plated({ color: 0x7d838c, roughness: 0.5, metalness: 0.7 }, { cell: 5, tone: 0.22, depth: 0.12 }),
+  dark: () => plated({ color: 0x272b33, roughness: 0.55, metalness: 0.75 }, { cell: 4, tone: 0.3, depth: 0.1 }),
+  blue: () => plated({ color: 0x24478c, roughness: 0.42, metalness: 0.5 }, { cell: 6, tone: 0.16, depth: 0.1 }),
+  rust: () => plated({ color: 0x6e5a4c, roughness: 0.65, metalness: 0.5 }, { cell: 14, tone: 0.14, depth: 0.06, wear: 0.7 }),
+  cell: () => !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x17306e, side: THREE.DoubleSide }) : patch(new THREE.MeshStandardMaterial({ color: 0x0c1c4a, roughness: 0.18, metalness: 0.8, side: THREE.DoubleSide }), `
     vec2 su=abs(vObjN.y)>.5?vObj.xz:vObj.xy;float sf=max(length(dFdx(su)),length(dFdy(su)));float s=max(seam(su/3.,vec2(3.),.08,sf),seam(su/12.,vec2(12.),.3,sf));diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.7*h3(vec3(floor(su/3.),1.))),vec3(.6,.62,.66),s);roughnessFactor+=s*.4;`),
-  warm: glow(0xffd29a, 2.2), cool: glow(0x9fd4ff, 2.4), red: glow(0xff3020, 3), gold: glow(0xffa040, 3),
-  land: patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), `
+  warm: () => glow(0xffd29a, 2.2), cool: () => glow(0x9fd4ff, 2.4), red: () => glow(0xff3020, 3), gold: () => glow(0xffa040, 3),
+  land: () => !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x3f6a35, emissive: 0x14260f }) : patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), `
     float a=n3(vObj*.045)*.6+n3(vObj*.13)*.3+n3(vObj*.5)*.1;vec3 q=mix(vec3(.05,.2,.32),vec3(.16,.32,.1),smoothstep(.46,.49,a));q=mix(q,vec3(.33,.36,.17),smoothstep(.55,.64,a));q=mix(q,vec3(.55,.52,.46),smoothstep(.68,.74,a));diffuseColor.rgb=q;roughnessFactor=a<.47?.15:.9;H=max(a,.47)*3.;`,
     'totalEmissiveRadiance+=diffuseColor.rgb*.28+vec3(1.,.75,.4)*step(.93,h3(floor(vObj*.7)))*step(.5,n3(vObj*.05+4.))*.9;'),
-  film: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: clock }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  film: () => shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: clock }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: NOISE + 'varying vec3 p;uniform float t;void main(){float r=length(p.yz)/92.;float n=n3(vec3(p.yz*.022,t*.3))*.7+n3(vec3(p.yz*.06,t*.6))*.3;float w=pow(n,2.)*smoothstep(1.,.55,r);gl_FragColor=vec4(mix(vec3(.1,.3,1.),vec3(.7,.95,1.),n)*(.3+w*1.5),w*.9);}'.replace('void main', 'vec2 C2(float a){return vec2(cos(a),sin(a));}void main') }),
 };
+// Made on first use, so nothing is compiled for a structure the player never meets.
+const made = {}, M = new Proxy(made, { get: (t, k) => t[k] ||= RECIPES[k]() });
 class Kit {
   constructor() { this.parts = {}; this.subs = []; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); (this.parts[mat] ||= []).push(g); return this; }
   box(mat, l, h, w, ...r) { return this.add(mat, new THREE.BoxGeometry(l, h, w), ...r); }
   cyl(mat, r0, r1, h, ...r) { return this.add(mat, new THREE.CylinderGeometry(r0, r1, h, Math.max(8, Math.min(32, Math.round(r0 * 0.7 + 10)))), ...r); }
-  ring(mat, R, t, ...r) { return this.add(mat, new THREE.TorusGeometry(R, t, 8, Math.round(R * 0.5 + 24)), ...r); }
+  ring(mat, R, t, ...r) { return this.add(mat, new THREE.TorusGeometry(R, t, gfx.tier ? 8 : 5, Math.round((R * 0.5 + 24) * (gfx.tier ? 1 : 0.5))), ...r); }
   ball(mat, r, ...a) { return this.add(mat, new THREE.SphereGeometry(r, 28, 18), ...a); }
   lathe(mat, pts, ...r) { return this.add(mat, new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 40), ...r); }
-  strut(mat, a, b, r) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); const m = A.add(B).multiplyScalar(0.5); return this.add(mat, g, m.x, m.y, m.z); }
+  strut(mat, a, b, r) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), gfx.tier ? 6 : 3); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); const m = A.add(B).multiplyScalar(0.5); return this.add(mat, g, m.x, m.y, m.z); }
   truss(mat, a, b, w, n, r = 0.8) { // square lattice beam
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), T = d.clone().normalize(), u = new THREE.Vector3().crossVectors(T, Math.abs(T.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(w), v = new THREE.Vector3().crossVectors(T, u); const at = (i, k) => A.clone().addScaledVector(d, i / n).addScaledVector(u, k & 1 ? 1 : -1).addScaledVector(v, k & 2 ? 1 : -1).toArray(), o = [0, 1, 3, 2];
     for (let k = 0; k < 4; k++) { this.strut(mat, at(0, k), at(n, k), r); for (let i = 0; i < n; i++) this.strut(mat, at(i, o[k]), at(i + 1, o[(k + 1) % 4]), r * 0.6); } return this; }
-  clutter(n, R, y, h, seed = 1) { let s = seed * 7919; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = r() * 2 * P, w = 2 + r() * 6; this.box(r() < 0.6 ? 'grey' : 'dark', 2 + r() * 3, 2 + r() * h, w, C(a) * R, y + (r() - 0.5) * h, -S(a) * R, 0, a); } return this; }
+  clutter(n, R, y, h, seed = 1) { if (!gfx.tier) n = Math.round(n / 3); let s = seed * 7919; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = r() * 2 * P, w = 2 + r() * 6; this.box(r() < 0.6 ? 'grey' : 'dark', 2 + r() * 3, 2 + r() * h, w, C(a) * R, y + (r() - 0.5) * h, -S(a) * R, 0, a); } return this; }
   sub(speed, axis = 'y') { const k = new Kit(); k.speed = speed; k.axis = axis; this.subs.push(k); return k; }
   done() { const g = new THREE.Group(); for (const m in this.parts) { const o = new THREE.Mesh(mergeGeometries(this.parts[m]), M[m]); o.castShadow = o.receiveShadow = !/warm|cool|red|gold|film|land/.test(m); g.add(o); } for (const k of this.subs) { const o = k.done(); o.userData.spin = [k.axis, k.speed]; g.add(o); } return g; }
 }
@@ -88,7 +90,7 @@ export const STRUCT = {
   },
   // A dead reaper, cold and broken in two.
   wreck() {
-    const g = new THREE.Group(); for (const [x, y, z, a, b, cut] of [[60, 10, 0, 0.3, 0.5, 1], [-70, -16, 30, -0.5, -0.7, -1]]) { const o = foeModel('scythe'); o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position, keep = [], nn = []; for (let i = 0; i < p.count; i += 3) { const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + 7 * S(p.getZ(i) * 0.4); if (cx * cut > -2) for (let j = 0; j < 3; j++) { keep.push(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); const n = m.geometry.attributes.normal; nn.push(n.getX(i + j), n.getY(i + j), n.getZ(i + j)); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); m.geometry = q; m.material = m.material.emissive.getHex() || m.material.color.getHex() === 0x100402 ? deadMat : coldRock; }); o.position.set(x, y, z); o.rotation.set(a, b, a * 0.6); g.add(o); } return g;
+    const g = new THREE.Group(); for (const [x, y, z, a, b, cut] of [[60, 10, 0, 0.3, 0.5, 1], [-70, -16, 30, -0.5, -0.7, -1]]) { const o = foeModel('scythe'); o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position, keep = [], nn = []; for (let i = 0; i < p.count; i += 3) { const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + 7 * S(p.getZ(i) * 0.4); if (cx * cut > -2) for (let j = 0; j < 3; j++) { keep.push(p.getX(i + j), p.getY(i + j), p.getZ(i + j)); const n = m.geometry.attributes.normal; nn.push(n.getX(i + j), n.getY(i + j), n.getZ(i + j)); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); m.geometry = q; m.material = m.material.emissive.getHex() || m.material.color.getHex() === 0x100402 ? deadMat : coldRock(); }); o.position.set(x, y, z); o.rotation.set(a, b, a * 0.6); g.add(o); } return g;
   },
 };
-const coldRock = patch(new THREE.MeshStandardMaterial({ color: 0x4b4645, roughness: 0.8, metalness: 0.3 }), 'vec3 q=vObj*.12;float c=n3(q*3.),e=n3(q*11.);H=(c+e*.4)*.7;diffuseColor.rgb*=.35+.9*c;');
+let cold; const coldRock = () => cold ||= !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x3a3634 }) : patch(new THREE.MeshStandardMaterial({ color: 0x4b4645, roughness: 0.8, metalness: 0.3 }), 'vec3 q=vObj*.12;float c=n3(q*3.),e=n3(q*11.);H=(c+e*.4)*.7;diffuseColor.rgb*=.35+.9*c;');

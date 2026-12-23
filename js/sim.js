@@ -44,7 +44,7 @@ export class Game {
 
   begin(mission, shipId, diffId, up) {
     this.clear(); this.mission = mission; this.diff = DIFFS[diffId].k; this.t = 0; this.pay = 0; this.kills = 0; this.dealt = 0; this.wave = 0; this.step = 0; this.wait = 0; this.goal = ''; this.sweep = null; this.auto = true; this.marker = null; this.scan = 0; this.warping = false;
-    this.world.set(mission.sky, mission.id.length + mission.name.length, mission.rocks || 0);
+    if (!mission.open) this.world.set(mission.sky, mission.id.length + mission.name.length, mission.rocks || 0);
     const p = this.player = this.add(shipId, 'ally', V(0, 0, 0), 0); p.isPlayer = true;
     p.mod = { dmg: 1 + up.guns * 0.10, hull: 1 + up.hull * 0.12, shield: 1 + up.shields * 0.12, speed: 1 + up.engines * 0.07, cd: 1 - up.crew * 0.07 }; p.reset(); p.throttle = 0.5;
     p.cd = {}; this.slots = [...Object.keys(ABILITIES), p.def.sig]; p.novaCd = 0;

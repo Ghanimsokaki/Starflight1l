@@ -79,7 +79,7 @@ export const DIFFS = { cadet: { name: 'Cadet', k: 0.6 }, captain: { name: 'Capta
 
 // Skies: a, b nebula colours; sun colour and direction; bodies in the far distance.
 const B = (kind, r, pos, c1, c2, o = {}) => ({ kind, r, pos, c1, c2, ...o });
-const SKY = {
+export const SKY = {
   relay: { a: 0x0d2f6e, b: 0x7a2b5a, sun: 0xffe9cc, dir: [0.7, 0.35, 0.35], bodies: [B('terran', 640, [-1300, -520, -2100], 0, 0, { air: 0x5fa8ff }), B('moon', 120, [250, 320, -2300], 0x6d6a66, 0x9a958c), B('gas', 420, [3600, 500, 3000], 0xb98a5a, 0xe2c9a0, { air: 0x806040 })] },
   convoy: { a: 0x0b4a4f, b: 0x8a4a22, sun: 0xfff2d8, dir: [-0.6, 0.4, 0.5], bodies: [B('gas', 820, [1900, -300, -2300], 0xa8663a, 0xe6cda4, { ring: true, air: 0x8a6440 }), B('ice', 130, [300, 380, -2100], 0x9fc4d6, 0xe6f2f6, { air: 0x5080a0 }), B('moon', 80, [-900, 120, -2500], 0x7a5a48, 0xa89078)] },
   slag: { a: 0x3a1230, b: 0x8a3a1a, sun: 0xffb884, dir: [0.35, 0.3, 0.85], bodies: [B('lava', 560, [1900, -260, -2200], 0x2a2220, 0, { air: 0xb0401a }), B('moon', 150, [-1500, 520, -1800], 0x5a4a44, 0x7d6658)] },
@@ -89,6 +89,7 @@ const SKY = {
   saffron: { a: 0x6a4a10, b: 0x7a2438, sun: 0xffe0a8, dir: [0.75, 0.3, 0.4], bodies: [B('desert', 640, [1500, -420, -2200], 0x9a5a2c, 0xe0b070, { air: 0xe0a060 }), B('desert', 230, [-900, 420, -2500], 0x7a3a24, 0xc08050, { air: 0xc07848 }), B('moon', 70, [250, 40, -2100], 0x8a7460, 0xb09a80)] },
   dark: { a: 0x141030, b: 0x26203c, sun: 0xb8c4ff, dir: [-0.4, 0.3, 0.7], bodies: [B('moon', 700, [-1700, -380, -2000], 0x3c4048, 0x666a72), B('gas', 330, [1900, 420, -2600], 0x2a2050, 0x5a4a8a, { air: 0x4030a0 })] },
 };
+for (const id in SKY) SKY[id].id = id;
 const OPS = 'Rhee, operations', ADM = 'Admiral Oduya', SPK = 'Tithe voice';
 
 // Steps run in order. say: message. spawn: [type, count, distance, bearing in degrees]. until: 'clear' or seconds.

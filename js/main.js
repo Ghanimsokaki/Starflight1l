@@ -6,27 +6,29 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FLEET, FOES, NEUTRAL, MISSIONS, UPGRADES, upCost, DIFFS, SIGNATURES, SYSTEMS } from './data.js';
-import { foeModel, plating } from './foes.js'; import { weather, clock } from './materials.js'; import { STRUCT } from './structures.js'; import { Warp } from './warp.js';
+import { foeModel, plating } from './foes.js'; import { weather, clock, gfx } from './materials.js'; import { choose, started, learn, LEVELS } from './gfx.js'; import { STRUCT } from './structures.js'; import { Warp } from './warp.js';
 import { FX, glare, navMats } from './fx.js'; import { World } from './world.js'; import { Game } from './sim.js'; import { HUD, POWERS } from './hud.js'; import { audio } from './audio.js';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- saved progress ---------------------------------------------------------------------------
-const save = { ship: 'antisolar', diff: 'captain', mission: 'relay', done: [], salvage: 0, up: { guns: 0, shields: 0, hull: 0, engines: 0, crew: 0 }, best: 0, sys: [], at: 'meridian', helm: true };
+const save = { ship: 'antisolar', diff: 'captain', mission: 'relay', done: [], salvage: 0, up: { guns: 0, shields: 0, hull: 0, engines: 0, crew: 0 }, best: 0, sys: [], at: 'meridian', helm: true, gfx: 'auto' };
 try { const s = JSON.parse(localStorage.getItem('heliopause') || '{}'); Object.assign(save, s, { up: { ...save.up, ...s.up } }); } catch { /* storage unavailable: play without saving */ }
 if (!Array.isArray(save.sys)) save.sys = []; if (!SYSTEMS.some(q => q.id === save.at)) save.at = 'meridian'; if (!FLEET[save.ship]) save.ship = 'antisolar'; if (!DIFFS[save.diff]) save.diff = 'captain'; if (!MISSIONS.some(m => m.id === save.mission)) save.mission = 'relay';
 const keep = () => { try { localStorage.setItem('heliopause', JSON.stringify(save)); } catch { /* as above */ } };
 
 // ---- renderer ----------------------------------------------------------------------------------
-let r; try { r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('loadmsg').textContent = 'This game needs WebGL 2, which this browser has switched off.'; throw e; }
-r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(52, 1, 1, 9000); let quality = Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.75);
-const comp = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.55, 0.55, 0.92); comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
+const G = choose(save.gfx), low = !gfx.tier; document.body.classList.toggle('lowfx', low);
+let r; try { r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: gfx.tier === 0 && devicePixelRatio < 1.5, powerPreference: 'high-performance' }); } catch (e) { $('loadmsg').textContent = 'This game needs WebGL 2, which this browser has switched off.'; throw e; }
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.debug.checkShaderErrors = !!window.__test; r.shadowMap.enabled = !low; r.shadowMap.type = gfx.tier > 1 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+$('view').addEventListener('webglcontextlost', e => { e.preventDefault(); learn(0); $('lost').hidden = false; });
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(52, 1, 1, 9000); let quality = Math.min(devicePixelRatio, [0.85, 1.15, 1.75][gfx.tier]), post = !low;
+const comp = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: gfx.tier > 1 ? 4 : 0 })), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.55, 0.55, 0.92); comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
 // Final grade: gentle vignette and grain, plus the radial pull and flash used by warp.
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, k: { value: 0 }, f: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float k,f,t;void main(){vec2 d=u-.5;vec3 c=texture2D(tDiffuse,u).rgb;
   if(k>.01){vec3 s=c;for(int i=1;i<10;i++){float q=float(i)/9.*k*.16;s+=vec3(texture2D(tDiffuse,.5+d*(1.-q*1.06)).r,texture2D(tDiffuse,.5+d*(1.-q)).g,texture2D(tDiffuse,.5+d*(1.-q*.94)).b);}c=mix(c,s/10.,smoothstep(.02,.3,length(d)));}
   float v=dot(d,d);c*=1.-v*.62;c=mix(c,c*c*(3.-2.*c),.22);c+=(fract(sin(dot(u*vec2(913.,717.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;gl_FragColor=vec4(mix(c,vec3(.86,.94,1.),f),1.);}` }); comp.addPass(grade);
-const fx = new FX(scene), world = new World(scene, r, matchMedia('(pointer:coarse)').matches), warp = new Warp(scene); let W = 1, H = 1;
-function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(quality); r.setSize(W, H, false); comp.setPixelRatio(quality); comp.setSize(W, H); bloom.resolution.set(W / 2, H / 2); cam.aspect = W / H; cam.fov = W < H ? 68 : 52; if (W < H) cam.setViewOffset(W, H, 0, H * 0.06, W, H); else if (H < 480) cam.setViewOffset(W, H, 0, H * 0.1, W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); fx.pmat.uniforms.uH.value = H * quality * 0.9; world.stars.material.uniforms.k.value = Math.max(1, quality * 1.15); } addEventListener('resize', size);
+const fx = new FX(scene), world = new World(scene, r), warp = new Warp(scene); let W = 1, H = 1;
+function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(quality); r.setSize(W, H, false); if (post) { comp.setPixelRatio(quality); comp.setSize(W, H); } cam.aspect = W / H; cam.fov = W < H ? 68 : 52; if (W < H) cam.setViewOffset(W, H, 0, H * 0.06, W, H); else if (H < 480) cam.setViewOffset(W, H, 0, H * 0.1, W, H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); fx.pmat.uniforms.uH.value = H * quality * 0.9; world.stars.material.uniforms.k.value = Math.max(1, quality * 1.15); } addEventListener('resize', size);
 
 // ---- models ------------------------------------------------------------------------------------
 const lib = {}, icons = {}, thumbs = {};
@@ -40,23 +42,36 @@ function prep(obj, fleet) {
   return { root, ext: e, drives };
 }
 const model = id => { const m = lib[id]; return { obj: m.root.clone(), ext: m.ext.clone(), drives: m.drives }; };
-async function loadAll() {
-  const L = new GLTFLoader(); L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-textures' }; }); let n = 0; const ids = Object.keys(FLEET);
-  await Promise.all(ids.map(async id => {
-    const g = (await L.loadAsync(`assets/ships/${FLEET[id].file}.glb`)).scene, skin = plating();
-    g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material; m.envMapIntensity = 1; if (m.name === 'AS_Hull') { o.material = skin; o.userData.hull = 'Hull'; } else if (m.name === 'AS_Radiator') { m.color.set(0x2a2e36); m.metalness = 0.6; m.roughness = 0.4; m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.6); weather(m, 1.2); } else if (m.emissive.r + m.emissive.g + m.emissive.b > 0) m.emissiveIntensity = Math.min(m.emissiveIntensity, /Emitter|Radiator/.test(m.name) ? 0.9 : /Window/.test(m.name) ? 1.7 : 2.6); if (m.name === 'Hull') { m.roughness = 0.46; m.metalness = 0.55; m.color.setRGB(2.1, 1.9, 1.55); weather(m); } else if (m.name === 'BluePaint') { m.roughness = 0.36; m.color.set(0x2456ac); weather(m, 2.6); } else if (/Dark/.test(m.name)) { m.color.set(0x2b3038); m.metalness = 0.75; m.roughness = 0.5; weather(m, 1.8); } });
-    lib[id] = prep(g, true); $('loadbar').style.width = ++n / ids.length * 80 + '%';
-  }));
-  for (const id of [...Object.keys(FOES), 'dart']) lib[id] = prep(foeModel(id), false); for (const id in STRUCT) lib[id] = prep(STRUCT[id](lib.frigate), false); lib.hauler.drives = [7, -7].map(z => { const d = new THREE.Vector3(-lib.hauler.ext.x * 0.97, 0, z); d.r = 3; return d; });
+const rest = () => new Promise(q => setTimeout(q));   // hand the browser a turn between heavy steps
+const L = new GLTFLoader(); L.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-textures' }; });
+async function loadShip(id) {
+  const g = (await L.loadAsync(`assets/ships/${low ? 'lite/' : ''}${FLEET[id].file}.glb`)).scene; await rest(); const skin = plating();
+  g.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material; m.envMapIntensity = 1; if (m.name === 'AS_Hull') { o.material = skin; o.userData.hull = 'Hull'; } else if (m.name === 'AS_Radiator') { m.color.set(0x2a2e36); m.metalness = 0.6; m.roughness = 0.4; m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.6); weather(m, 1.2); } else if (m.emissive.r + m.emissive.g + m.emissive.b > 0) m.emissiveIntensity = Math.min(m.emissiveIntensity, /Emitter|Radiator/.test(m.name) ? 0.9 : /Window/.test(m.name) ? 1.7 : 2.6); if (m.name === 'Hull') { m.roughness = 0.46; m.metalness = 0.55; m.color.setRGB(2.1, 1.9, 1.55); weather(m); } else if (m.name === 'BluePaint') { m.roughness = 0.36; m.color.set(0x2456ac); weather(m, 2.6); } else if (/Dark/.test(m.name)) { m.color.set(0x2b3038); m.metalness = 0.75; m.roughness = 0.5; weather(m, 1.8); } });
+  if (low) g.traverse(o => { if (!o.isMesh || o.material === skin) return; const m = o.material, hot = m.emissive.r + m.emissive.g + m.emissive.b > 0; o.material = new THREE.MeshLambertMaterial({ name: m.name, map: m.map, color: m.color, emissive: m.emissive, emissiveIntensity: hot ? Math.min(1.2, m.emissiveIntensity) : 0, vertexColors: m.vertexColors, side: m.side }); });
+  lib[id] = prep(g, true);
 }
-// Render each ship once from above (status dials) and once at an angle (ship picker).
-function portraits() {
-  const s = new THREE.Scene(); s.environment = world.env.texture; s.environmentIntensity = 2; const d = new THREE.DirectionalLight(0xffffff, 4); d.position.set(2, 5, 3); s.add(d); const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 5000); r.setPixelRatio(1); r.setClearColor(0, 0);
-  for (const id in lib) { const m = model(id); s.add(m.obj); const R = Math.max(m.ext.x, m.ext.z) * 1.04;
-    const shot = (w, h, dir, k) => { r.setSize(w, h, false); c.left = -R * k * w / h; c.right = R * k * w / h; c.top = R * k; c.bottom = -R * k; c.updateProjectionMatrix(); c.position.set(...dir).multiplyScalar(900); c.up.set(0, 1, 0); if (!dir[0]) c.up.set(0, 0, -1); c.lookAt(0, 0, 0); r.render(s, c); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(r.domElement, 0, 0); return cv; };
-    icons[id] = shot(200, 200, [0, 1, 0], 1); if (FLEET[id]) thumbs[id] = shot(240, 116, [0.75, 0.42, 0.7], 0.55).toDataURL(); s.remove(m.obj); }
+// Load or build only what is about to be used, one piece at a time. step(done, total) reports progress.
+const wait = {};
+async function need(ids, step) {
+  ids = [...new Set(ids)]; if (ids.includes('yard')) ids = ['frigate', ...ids.filter(q => q !== 'frigate')]; ids = ids.filter(q => !lib[q]); let n = 0;
+  await Promise.all(ids.filter(q => FLEET[q]).map(async q => { await (wait[q] ||= loadShip(q).catch(e => { delete wait[q]; throw e; })); step?.(++n, ids.length); }));
+  for (const q of ids) if (!FLEET[q] && !lib[q]) { lib[q] = prep(STRUCT[q] ? STRUCT[q](lib.frigate) : foeModel(q), false); if (q === 'hauler') lib.hauler.drives = [7, -7].map(z => { const d = new THREE.Vector3(-lib.hauler.ext.x * 0.97, 0, z); d.r = 3; return d; }); step?.(++n, ids.length); await rest(); }
 }
-
+function castOf(m, shipId) { // everything a mission or system can put on screen
+  const out = [shipId, ...(m.allies || []).map(a => a === shipId ? 'antisolar' : a), ...(m.structures || []).map(q => q[0]), ...(m.steps || []).filter(q => q.spawn).map(q => q.spawn[0])];
+  if (m.haulers || m.traffic) out.push('hauler'); if (FLEET[shipId].sig === 'wing') out.push('dart'); if (m.endless) out.push('splinter', 'thorn', 'brand', 'scythe', 'throne'); if (m.xy) { out.push(shipId === 'scout' ? 'frigate' : 'scout'); if (m.danger) out.push('splinter', 'thorn'); if (m.danger > 3) out.push('scythe'); }
+  if (out.includes('throne')) out.push('anchor', 'splinter', 'thorn'); return out;
+}
+// Compile shaders in the background, for the same target they will be drawn to, before anything is shown.
+async function warmUp(ids) {
+  const box = new THREE.Group(); for (const q of ids) if (lib[q]) { const m = lib[q].root.clone(); m.traverse(o => { o.frustumCulled = false; }); box.add(m); } scene.add(box); const t = r.getRenderTarget(); if (post) r.setRenderTarget(comp.renderTarget1); let done; try { done = r.compileAsync(scene, cam); } finally { r.setRenderTarget(t); } scene.remove(box);
+  await Promise.race([done, new Promise(q => setTimeout(q, 9000))]);
+}
+let hold = false;
+async function busy(text, job) { // cover the view, run a loading job, then uncover it
+  const el = $('busy'), bar = el.querySelector('i'); el.querySelector('p').textContent = text; bar.style.width = '6%'; el.hidden = false; hold = true; await new Promise(q => setTimeout(q, 40));
+  try { await job((a, b) => { bar.style.width = 10 + 80 * a / b + '%'; }); return true; } catch (e) { console.error(e); hud.warn('Could not load. Check your connection'); return false; } finally { hold = false; el.hidden = true; }
+}
 // ---- game wiring ---------------------------------------------------------------------------------
 let hud, game, show = null, mode = 'menu', paused = false, touch = false, scheme = '';
 // The control scheme follows whatever the player last used: keyboard and mouse, touch, or a gamepad.
@@ -67,20 +82,27 @@ game = new Game(scene, fx, world, model, { spawn: s => hud?.spawn(s), gone: s =>
 function bank() { if (game.mission?.open && game.pay) { save.salvage += game.pay; game.pay = 0; keep(); } }
 function hangar() {
   bank(); warp.on = null; warp.blur = warp.flash = 0; warp.m.visible = false; world.far.visible = world.stars.visible = world.dust.visible = true; $('hud').classList.remove('warping');
-  mode = 'menu'; game.state = 'menu'; game.clear(); audio.engine(false); audio.heat = 0; $('hud').hidden = true; $('hangar').hidden = false; world.set(MISSIONS.find(m => m.id === save.mission).sky, 3, 0); pickShip(save.ship); menu();
+  mode = 'menu'; game.state = 'menu'; game.clear(); audio.engine(false); audio.heat = 0; $('hud').hidden = true; $('hangar').hidden = false; backdrop(); pickShip(save.ship); menu();
 }
-function pickShip(id) { save.ship = id; keep(); if (show) scene.remove(show); show = model(id).obj; scene.add(show); show.userData.R = lib[id].ext.length(); }
+async function backdrop() { const sky = MISSIONS.find(m => m.id === save.mission).sky; try { await world.prepare(sky); } catch { return; } if (mode === 'menu' && MISSIONS.find(m => m.id === save.mission).sky === sky) world.set(sky, 3, 0); }
+async function pickShip(id) { save.ship = id; keep(); try { await need([id]); if (gfx.tier) await warmUp([id]); } catch { return; } if (save.ship !== id || mode !== 'menu') return; if (show) scene.remove(show); show = model(id).obj; scene.add(show); show.userData.R = lib[id].ext.length(); }
 function open(m) { const i = MISSIONS.indexOf(m); return i === 0 || m.endless || m.open || save.done.includes(MISSIONS[i - 1].id) || save.done.includes(m.id); }
 function menu() {
   const sh = FLEET[save.ship];
-  $('missions').replaceChildren(...MISSIONS.map(m => { const b = document.createElement('button'); b.setAttribute('aria-pressed', m.id === save.mission); b.disabled = !open(m); b.innerHTML = `<b>${m.name}</b><small>${m.open ? `${save.sys.length} of ${SYSTEMS.length} secure` : m.endless ? (save.best ? `Best: wave ${save.best}` : 'Endless') : save.done.includes(m.id) ? 'Won' : open(m) ? 'Ready' : 'Locked'}</small><p>${m.brief}</p>`; b.onclick = () => { save.mission = m.id; keep(); world.set(m.sky, 3, 0); audio.play('click'); menu(); }; return b; }));
+  $('missions').replaceChildren(...MISSIONS.map(m => { const b = document.createElement('button'); b.setAttribute('aria-pressed', m.id === save.mission); b.disabled = !open(m); b.innerHTML = `<b>${m.name}</b><small>${m.open ? `${save.sys.length} of ${SYSTEMS.length} secure` : m.endless ? (save.best ? `Best: wave ${save.best}` : 'Endless') : save.done.includes(m.id) ? 'Won' : open(m) ? 'Ready' : 'Locked'}</small><p>${m.brief}</p>`; b.onclick = () => { save.mission = m.id; keep(); backdrop(); audio.play('click'); menu(); }; return b; }));
   $('sname').textContent = sh.name; $('scls').textContent = sh.cls; $('sblurb').textContent = sh.blurb; const sg = SIGNATURES[sh.sig]; $('ssig').innerHTML = `<b>${sg.name}.</b> ${sg.tip}.`;
   const gun = q => q.weapons.reduce((a, w) => a + w.dmg / w.cd, 0); $('sstats').innerHTML = [['Hull', sh.hull / 1700], ['Shields', sh.shield / 640], ['Firepower', gun(sh) / 215], ['Speed', sh.speed / 122], ['Turning', sh.turn / 0.98]].map(([n, k]) => `<div class="st">${n}<span><i style="width:${Math.min(100, k * 100)}%"></i></span></div>`).join('');
   $('purse').textContent = `${save.salvage} salvage`; $('refit').replaceChildren(...Object.entries(UPGRADES).map(([k, u]) => { const l = save.up[k], c = upCost(l), b = document.createElement('button'); b.className = 'up'; b.disabled = l >= 5 || save.salvage < c; b.title = `+${Math.round(u.per * 100)}% ${u.unit} per level, for every ship`; b.innerHTML = `${u.name}<em>${'●'.repeat(l)}${'○'.repeat(5 - l)}</em><span>${l >= 5 ? 'Max' : c}</span>`; b.onclick = () => { save.salvage -= c; save.up[k]++; keep(); audio.play('ability'); menu(); }; return b; }));
-  $('fleet').replaceChildren(...Object.keys(FLEET).map(id => { const b = document.createElement('button'); b.setAttribute('aria-pressed', id === save.ship); b.innerHTML = `<img alt="" src="${thumbs[id]}">${FLEET[id].name}`; b.onclick = () => { pickShip(id); audio.play('click'); menu(); }; return b; }));
+  $('fleet').replaceChildren(...Object.keys(FLEET).map(id => { const b = document.createElement('button'); b.setAttribute('aria-pressed', id === save.ship); b.innerHTML = `<img alt="" src="assets/ui/thumb-${id}.webp">${FLEET[id].name}`; b.onclick = () => { pickShip(id); audio.play('click'); menu(); }; return b; }));
+  $('gfx').innerHTML = `Graphics: <b>${save.gfx === 'auto' ? `auto (${LEVELS[gfx.tier]})` : save.gfx}</b>`; $('gfx').onclick = () => { const o = ['auto', ...LEVELS]; save.gfx = o[(o.indexOf(save.gfx) + 1) % 4]; keep(); learn(2); $('gfx').innerHTML = `Graphics: <b>${save.gfx}</b>. Applying`; clearTimeout(menu.t); menu.t = setTimeout(() => location.reload(), 1100); };
   $('diff').replaceChildren(...Object.entries(DIFFS).map(([k, d]) => { const b = document.createElement('button'); b.textContent = d.name; b.setAttribute('aria-pressed', k === save.diff); b.onclick = () => { save.diff = k; keep(); audio.play('click'); menu(); }; return b; }));
 }
-function launch() { audio.start(); if (show) { scene.remove(show); show = null; } $('hangar').hidden = true; $('hud').hidden = false; mode = 'play'; paused = false; document.activeElement?.blur(); Object.assign(view, { yaw: 0, pitch: 0.26, zoom: 1, idle: 9, init: true }); const m = MISSIONS.find(q => q.id === save.mission); const go = open(m) ? m : MISSIONS[0]; game.begin(go, save.ship, save.diff, save.up); if (go.open) { game.travel(SYSTEMS.find(q => q.id === save.at)); hud.begin(); } const label = go.open ? game.system.name : go.name; $('hud').classList.add('warping'); $('bwarp').hidden = !go.open;
+let going = false;
+async function launch() {
+  if (going) return; going = true; audio.start(); const q = MISSIONS.find(m => m.id === save.mission), go = open(q) ? q : MISSIONS[0], place = go.open ? SYSTEMS.find(m => m.id === save.at) : go, ids = castOf(place, save.ship);
+  const ok = await busy(`Preparing ${place.name}`, async step => { await world.prepare(place.sky); await need(ids, step); mode = 'load'; if (gfx.tier) world.set(place.sky, 3, 0); await warmUp(ids); }); going = false; if (ok) enter(go); else mode = 'menu';
+}
+function enter(go) { if (show) { scene.remove(show); show = null; } $('hangar').hidden = true; $('hud').hidden = false; mode = 'play'; paused = false; document.activeElement?.blur(); Object.assign(view, { yaw: 0, pitch: 0.26, zoom: 1, idle: 9, init: true });  game.begin(go, save.ship, save.diff, save.up); if (go.open) { game.travel(SYSTEMS.find(q => q.id === save.at)); hud.begin(); } const label = go.open ? game.system.name : go.name; $('hud').classList.add('warping'); $('bwarp').hidden = !go.open;
   warp.go({ short: true, done: () => { $('hud').classList.remove('warping'); hud.warn(label); if (!save.seen) { save.seen = true; keep(); help('Take command', 'Begin'); } } }); audio.play('tube'); helmBtn(); }
 function helmBtn() { $('bhelm').setAttribute('aria-pressed', game.helm); $('bhelm').innerHTML = `Auto helm ${game.helm ? 'on' : 'off'}<small>T</small>`; }
 function helm() { game.helm = !game.helm; save.helm = game.helm; keep(); helmBtn(); hud.warn(game.helm ? 'Auto helm on. Steer any time to take over' : 'Auto helm off'); }
@@ -97,7 +119,7 @@ function drawChart() {
 }
 const closeChart = () => { $('chart').close(); paused = false; }; $('cclose').onclick = closeChart; $('chart').addEventListener('cancel', e => { e.preventDefault(); closeChart(); });
 $('cgo').onclick = () => { closeChart(); jump(pickSys); };
-function jump(q) { bank(); pickSys = null; save.at = q.id; keep(); game.warping = true; game.player.cruise = false; $('hud').classList.add('warping'); hud.warn(`Warping to ${q.name}`); warp.go({ load: () => { game.travel(q); hud.begin(); view.init = true; }, done: () => { game.warping = false; $('hud').classList.remove('warping'); hud.warn(q.name); } }); }
+function jump(q) { bank(); pickSys = null; save.at = q.id; keep(); game.warping = true; game.player.cruise = false; $('hud').classList.add('warping'); hud.warn(`Warping to ${q.name}`); warp.go({ load: async () => { const ids = castOf(q, save.ship); await world.prepare(q.sky); await need(ids); await warmUp(ids); if (mode !== 'play') return; game.travel(q); hud.begin(); view.init = true; }, done: failed => { game.warping = false; $('hud').classList.remove('warping'); if (failed) save.at = game.system.id; hud.warn(failed ? 'Warp failed. Check your connection' : q.name); } }); }
 function ended(win, why) {
   if (mode !== 'play' || game.state === 'play') return; if (win) audio.play('comms'); const pay = Math.round(game.pay * (win ? 1.5 : 0.6)), id = game.mission.id; save.salvage += pay; if (win && !save.done.includes(id)) save.done.push(id); const i = MISSIONS.findIndex(m => m.id === id), nx = win && MISSIONS[i + 1]; game.pay = 0; keep();
   const h = game.mission.open ? 'Ship lost' : game.mission.endless ? `You held ${Math.max(0, game.wave - 1)} waves` : win ? (id === 'throne' ? 'The star is free' : 'Mission won') : 'Mission lost';
@@ -165,17 +187,27 @@ function camera(dt) {
   const f = (W < H ? 68 : 52) + (warp.hidden ? 22 : Math.min(18, Math.max(0, p.speed - 130) * 0.06)); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
 }
 
+function draw() { if (post) { comp.render(); return; } r.render(scene, cam); const f = Math.min(1, warp.flash * warp.flash).toFixed(2); if (draw.f !== f) { draw.f = f; $('flash').style.opacity = f; } }
+// Watch real frame times. Step down resolution first, then effects, until play is smooth. A device that needed it starts lighter next time.
+let span = 0, count = 0;
+function watch(raw) {
+  if (raw > 1.5 || !document.hasFocus() || window.__test) { span = count = 0; return; } span += raw; count++; if (span < 1.6) return; const fps = count / span; span = count = 0; if (fps > 34) return;
+  if (quality > 0.55) { quality = Math.max(0.5, quality * (fps < 18 ? 0.65 : 0.82)); size(); } else if (r.shadowMap.enabled && world.sun.castShadow) { world.sun.castShadow = false; if (G.auto) learn(Math.max(0, gfx.tier - 1)); } else if (post && fps < 24) { post = false; if (G.auto) learn(0); size(); }
+}
 // ---- loop --------------------------------------------------------------------------------------------
 let last = performance.now(), slow = 0, fast = 0;
 function cloak() { const p = game.player, g = p.fx.ghost > 0; if (p._g === g) return; p._g = g; p.obj.children[0].traverse(o => { if (o.isSprite) o.visible = !g; if (!o.isMesh) return; if (g) { o._m = o.material; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.16; o.castShadow = false; } else if (o._m) { o.material.dispose(); o.material = o._m; o.castShadow = true; } }); }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, Math.max(0.001, raw)); clock.value += dt; gamepad(dt); { const t = clock.value; for (const k in navMats) { const m = navMats[k]; if (k.endsWith('nav')) m.opacity = 0.35 + 0.65 * (Math.sin(t * 3.4) > 0); else if (k.endsWith('strobe')) m.opacity = t % 1.3 < 0.07 || (t % 1.3 > 0.16 && t % 1.3 < 0.22) ? 1 : 0.06; } }
-  if (mode === 'play' && !paused) { control(dt); if (!window.__test && (!warp.on || warp.on.phase === 'charge' || warp.on.phase === 'exit')) game.tick(dt); if (warp.on || warp.blur || warp.flash) { warp.update(dt, game.player, fx, cam); for (const s of game.ships) if (!s.isPlayer) s.obj.visible = !warp.hidden; if (world.rockMesh) world.rockMesh.visible = !warp.hidden; world.far.visible = world.stars.visible = world.dust.visible = !warp.hidden; } cloak(); audio.engine(!game.player.dead, game.player.throttle * (game.player.cruise ? 1.5 : 1)); audio.heat += ((game.foes().some(f => f.pos.distanceTo(game.player.pos) < 1400) ? 1 : 0) - audio.heat) * dt * 0.5; }
-  if (!paused) fx.update(dt, cam); camera(paused ? 0.0001 : dt); world.update(cam, mode === 'play' ? game.player.pos : cam.up.clone().set(0, 0, 0), dt); grade.uniforms.k.value = calm ? 0 : warp.blur; grade.uniforms.f.value = Math.min(1, warp.flash * warp.flash) * (calm ? 0.4 : 1); grade.uniforms.t.value = clock.value % 10; if (mode === 'play') { cam.updateMatrixWorld(); hud.frame(paused ? 0 : dt, cam, W, H); } comp.render();
-  // Drop resolution, then shadows, if this device cannot keep up.
-  if (raw < 0.2 && document.hasFocus() && !window.__test) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 70) { slow = 0; if (quality > 0.8) { quality = Math.max(0.75, quality - 0.25); size(); } else if (world.sun.castShadow) world.sun.castShadow = false; } }
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (hold || document.hidden) return; const dt = Math.min(0.05, Math.max(0.001, raw)); clock.value += dt; gamepad(dt); { const t = clock.value; for (const k in navMats) { const m = navMats[k]; if (k.endsWith('nav')) m.opacity = 0.35 + 0.65 * (Math.sin(t * 3.4) > 0); else if (k.endsWith('strobe')) m.opacity = t % 1.3 < 0.07 || (t % 1.3 > 0.16 && t % 1.3 < 0.22) ? 1 : 0.06; } }
+  if (mode === 'play' && !paused) { control(dt); if (!window.__test && (!warp.on || warp.on.phase === 'charge' || warp.on.phase === 'exit')) { const span = Math.min(0.15, Math.max(0.001, raw)), n = Math.ceil(span / 0.05); for (let i = 0; i < n && game.state !== 'menu'; i++) game.tick(span / n); } if (warp.on || warp.blur || warp.flash) { warp.update(dt, game.player, fx, cam); for (const s of game.ships) if (!s.isPlayer) s.obj.visible = !warp.hidden; if (world.rockMesh) world.rockMesh.visible = !warp.hidden; world.far.visible = world.stars.visible = world.dust.visible = !warp.hidden; } cloak(); audio.engine(!game.player.dead, game.player.throttle * (game.player.cruise ? 1.5 : 1)); audio.heat += ((game.foes().some(f => f.pos.distanceTo(game.player.pos) < 1400) ? 1 : 0) - audio.heat) * dt * 0.5; }
+  if (!paused) fx.update(dt, cam); camera(paused ? 0.0001 : dt); world.update(cam, mode === 'play' ? game.player.pos : cam.up.clone().set(0, 0, 0), dt); grade.uniforms.k.value = calm ? 0 : warp.blur; grade.uniforms.f.value = Math.min(1, warp.flash * warp.flash) * (calm ? 0.4 : 1); grade.uniforms.t.value = clock.value % 10; if (mode === 'play') { cam.updateMatrixWorld(); hud.frame(paused ? 0 : dt, cam, W, H); } draw();
+  watch(raw);
 }
 (async () => {
-  try { await loadAll(); $('loadmsg').textContent = 'Lighting the stars'; world.set(MISSIONS.find(m => m.id === save.mission).sky, 3, 0); portraits(); hud = new HUD(game, icons); r.setClearColor(0, 1); size(); hangar(); $('loadbar').style.width = '100%'; requestAnimationFrame(t => { last = t; frame(t); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); window.__ready = true; }); window.__heliopause = { render: () => comp.render(), warp, jump, SYSTEMS, lib, cam, game, fx, view, world, launch, save, hangar }; }
+  try {
+    const bar = p => { $('loadbar').style.width = p + '%'; }; bar(8); hud = new HUD(game, icons); size(); await rest();
+    for (const id of [...Object.keys(FLEET), ...Object.keys(FOES), ...Object.keys(NEUTRAL)]) { const im = icons[id] = new Image(); im.src = `assets/ui/icon-${id}.webp`; }
+    const sky = MISSIONS.find(m => m.id === save.mission).sky; await Promise.all([world.prepare(sky).then(() => bar(45)), need([save.ship])]); bar(65); $('loadmsg').textContent = 'Lighting the stars'; await rest(); world.set(sky, 3, 0); await rest(); await warmUp([save.ship]); bar(95); await rest(); hangar(); if (G.hung) hud.warn('');
+    requestAnimationFrame(t => { last = t; frame(t); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); window.__ready = true; setTimeout(started, 2500); }); window.__heliopause = { render: () => draw(), need, info: () => ({ tier: gfx.tier, quality, post, calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length }), warp, jump, SYSTEMS, lib, cam, game, fx, view, world, launch, save, hangar }; }
   catch (e) { console.error(e); $('loadmsg').textContent = location.protocol === 'file:' ? 'Open this through a web server, not as a file. See the README.' : 'The ships did not load. Reload the page to try again.'; }
 })();
