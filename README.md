@@ -1,6 +1,6 @@
 # Heliopause
 
-A 3D starship combat game for the browser. You captain one of six capital ships against the Ember Tithe, who cage dying stars and burn them.
+A 3D starship combat game for the browser. You captain one of twelve starships against the Ember Tithe, who cage dying stars and burn them.
 
 It is an original game in the tactical starship genre: its story, enemy fleet, interface, sounds and missions were made for this project.
 
@@ -16,11 +16,15 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 **Controls set themselves.** Touch, keyboard and mouse, or a gamepad: the game follows whatever you last used. Auto helm flies the ship until you steer, and takes over again when you let go. Press T to switch it off.
 
-**Open voyage** has eight star systems. Open the star chart (J) and warp between them.
+**Explore the Reach** is an open world: twelve star systems and the open space between them. Fly anywhere, dock at stations for contracts, ships and refits, scan what you find, survey worlds, and pick your own fights. Set out from the title screen; there is no mission to choose. Story battles are offered at docks.
+
+**Graphics** are chosen for your device, from light to high. Change them under the launch button.
 
 | Key | Action |
 | --- | --- |
 | T | Auto helm on/off |
+| F | Dock, scan, survey, enter or leave (whatever the prompt says) |
+| N | Set course for the next place |
 | J | Star chart and warp |
 | W A S D or arrows | Steer |
 | Q / E | Throttle down / up |
@@ -29,7 +33,7 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 | Space | Nova torpedo |
 | 1 to 7 | Abilities (7 is unique to each ship) |
 | Z X C V B | Power to weapons, shields, engines, systems, or balanced |
-| F, left Ctrl | Autofire on/off, fire by hand |
+| Y, left Ctrl | Autofire on/off, fire by hand |
 | G, drag, wheel | Camera mode, look, zoom |
 | M, Esc | Mute, pause |
 
@@ -40,11 +44,14 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 - `js/data.js`: every ship, weapon, ability, upgrade and mission. Change balance or add missions here.
 - `js/foes.js`: the enemy ships, built in code
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
+- `js/ships.js`: the six newer fleet ships, scavengers and civilian traffic
+- `js/gfx.js`: picks the graphics level
 - `js/materials.js`: procedural hull plating, wear and windows
 - `js/warp.js`: the warp corridor
 - `js/sim.js`: flight, weapons, shields, AI and the mission runner
 - `js/fx.js`, `js/world.js`, `js/audio.js`: effects, space backdrops, synthesised sound
 - `js/hud.js`, `js/main.js`: interface, input, camera, hangar
 - `assets/ships/`: the six fleet models, after `tools/polish.py`
+- `assets/sky/`, `assets/world/`, `assets/ui/`: skies, planets and ship pictures, painted ahead of time by `tools/bake.mjs` and `tools/portraits.mjs`
 - `tools/polish.py`: adds surface detail and baked shading to a ship model
 - `vendor/three/`: three.js r170 (MIT licence)

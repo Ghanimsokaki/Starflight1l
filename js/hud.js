@@ -19,6 +19,7 @@ export class HUD {
     $('comms').className = ''; $('warn').className = ''; this.labels(this.mode);
   }
   labels(mode) { this.mode = mode; if (!this.btn) return; const pad = mode === 'pad'; const set = (o, t) => o.b.querySelector('kbd').textContent = t; set(this.nova, pad ? 'A' : 'Space'); this.btn.forEach((o, i) => set(o, pad ? ['X', 'Y', 'B', '↑', '→', '↓', '←'][i] : i + 1)); }
+  world(text) { const g = this.g; set($('track'), 'text', text); const n = g.job || g.near; if (!n) return; set($('prompt').firstElementChild, 'text', this.mode === 'pad' ? 'LB' : 'F'); set($('prompt').children[1], 'text', n.label); set($('prompt').lastElementChild, 'width', g.job ? Math.round(g.job.t / g.job.time * 100) + '%' : '0%'); }
   spawn(s) { if (s.isPlayer || this.marks.has(s)) return; const d = document.createElement('div'); d.innerHTML = '<span></span><div class="b"><i></i></div>'; d.style.display = 'none'; $('marks').append(d); this.marks.set(s, { d, t: d.firstChild, i: d.querySelector('i') }); }
   gone(s) { this.marks.get(s)?.d.remove(); this.marks.delete(s); }
   say(who, text) { const c = $('comms'); c.firstElementChild.textContent = who; c.lastElementChild.textContent = text; c.className = 'on' + (who.includes('Tithe') ? ' foe' : ''); this.ct = 4 + text.length * 0.055; }
@@ -32,7 +33,7 @@ export class HUD {
   frame(dt, cam, W, H, follow) {
     const g = this.g, p = g.player, t = p.target; this.k = (this.k || 0) + 1;
     if ((this.ct -= dt) < 0) $('comms').classList.remove('on'); if ((this.wt -= dt) < 0) $('warn').classList.remove('on'); this.ht = Math.max(0, (this.ht || 0) - dt); set($('hurt'), 'opacity', String(this.ht > 0 ? 0.55 : p.hull < p.hullMax * 0.3 ? 0.35 : 0));
-    set($('goal'), 'text', g.goal); const pr = g.mission.protect && g.ships.filter(s => !s.dead && g.mission.protect.includes(s.type)); set($('protect'), 'text', pr ? pr.map(s => `${s.name || s.def.name} ${Math.ceil(s.hull / s.hullMax * 100)}%`).join('\n') : '');
+    set($('goal'), 'text', g.goal || (g.free ? g.system.name : '')); const pr = g.mission.protect && g.ships.filter(s => !s.dead && g.mission.protect.includes(s.type)); set($('protect'), 'text', pr ? pr.map(s => `${s.name || s.def.name} ${Math.ceil(s.hull / s.hullMax * 100)}%`).join('\n') : '');
     // Status dials redraw at a third of the frame rate.
     if (this.k % 3 === 0) {
       this.dial($('ocv'), p, this.icons[p.type]); set($('ohull'), 'width', (p.hull / p.hullMax * 100).toFixed(1) + '%'); set($('ohull'), 'background', p.hull < p.hullMax * 0.3 ? 'var(--ember)' : 'var(--ink)'); set($('ohtxt'), 'text', g.touch ? `Hull ${Math.ceil(p.hull)}` : `Hull ${Math.ceil(p.hull)} · Charge ${Math.round(p.energy)}%`);
@@ -52,15 +53,15 @@ export class HUD {
     for (const [s, m] of this.marks) {
       v.copy(s.pos); const sel = s === t || s === this.g.marker, d = p.pos.distanceTo(s.pos); v.project(cam); const front = v.z < 1, on = front && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95;
       if (!on) { if (!sel) { set(m.d, 'display', 'none'); continue; } let x = v.x, y = -v.y; if (!front) { x = -x; y = -y; } const a = Math.atan2(y * H, x * W), k = Math.min(W * 0.42 / Math.abs(Math.cos(a) || 1e-6), H * 0.33 / Math.abs(Math.sin(a) || 1e-6)); set(m.d, 'display', 'block'); set(m.d, 'cls', s.side === 'foe' ? 'edge' : 'edge goal'); m.d.style.setProperty('--a', a + 'rad'); m.d.style.transform = `translate(${W / 2 + Math.cos(a) * k}px,${H * 0.47 + Math.sin(a) * k}px)`; continue; }
-      if (s.type === 'dart' || (s.def.inert && !sel)) { set(m.d, 'display', 'none'); continue; }
-      const px = s.r / Math.max(1, cam.position.distanceTo(s.pos)) * H * 0.95; set(m.d, 'display', 'block'); set(m.d, 'cls', sel ? (s.side === 'foe' ? 'sel' : 'sel goal') : s.side); if (sel) m.d.style.setProperty('--w', Math.max(34, Math.min(H * 0.6, px * 2)) + 'px');
-      set(m.t, 'text', s.side === 'ally' ? s.name || s.def.name : ''); set(m.i, 'width', (s.hull / s.hullMax * 100).toFixed(0) + '%'); m.d.style.transform = `translate(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * H - (sel ? 0 : Math.min(px, 160) * 0.5)).toFixed(1)}px)`;
+      if (s.type === 'dart' || (s.def.inert && !sel && !s.place) || (s.place && !sel && (d > (s.link ? 9000 : this.g.system?.deep ? 2400 : 4200) || s.scanned)) || (this.g.free && !sel && !s.place && d > 2600)) { set(m.d, 'display', 'none'); continue; }
+      const px = s.r / Math.max(1, cam.position.distanceTo(s.pos)) * H * 0.95; set(m.d, 'display', 'block'); set(m.d, 'cls', sel ? (s.side === 'foe' ? 'sel' : 'sel goal') : s.place && s.side !== 'foe' ? 'ally place' : s.side); if (sel) m.d.style.setProperty('--w', Math.max(34, Math.min(H * 0.6, px * 2)) + 'px');
+      set(m.t, 'text', s.side === 'ally' ? (s.name || s.def.name) + (s.place && d > 900 ? ` ${(d / 100).toFixed(0)} km` : '') : ''); set(m.i, 'width', (s.hull / s.hullMax * 100).toFixed(0) + '%'); m.d.style.transform = `translate(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * H - (sel ? 0 : Math.min(px, 160) * 0.5)).toFixed(1)}px)`;
     }
   }
   radar(p, t) {
     const cv = $('radar'), c = cv.getContext('2d'), m = 150; c.clearRect(0, 0, 300, 300); c.fillStyle = 'rgba(9,11,20,.72)'; c.beginPath(); c.arc(m, m, 148, 0, 7); c.fill(); c.strokeStyle = '#f4ecdb33'; c.lineWidth = 2; for (const r of [148, 74]) { c.beginPath(); c.arc(m, m, r, 0, 7); c.stroke(); }
     c.fillStyle = '#4b9bff22'; c.beginPath(); c.moveTo(m, m); c.arc(m, m, 146, -Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8); c.fill();
-    const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), dot = (q, col, r) => { const x = q.x - p.pos.x, z = q.z - p.pos.z, f = x * cy - z * sy, s = x * sy + z * cy, d = Math.hypot(f, s), k = Math.min(1, d / 1900) * 142 / (d || 1); c.fillStyle = col; c.beginPath(); c.arc(m + s * k, m - f * k, r, 0, 7); c.fill(); };
+    const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), dot = (q, col, r) => { const x = q.x - p.pos.x, z = q.z - p.pos.z, f = x * cy - z * sy, s = x * sy + z * cy, d = Math.hypot(f, s), k = Math.min(1, d / (this.g.free ? (this.g.system.deep ? 5200 : 3400) : 1900)) * 142 / (d || 1); c.fillStyle = col; c.beginPath(); c.arc(m + s * k, m - f * k, r, 0, 7); c.fill(); };
     for (const r of this.g.world.rocks) if (r.r > 25 && Math.hypot(r.p.x - p.pos.x, r.p.z - p.pos.z) < 1850) dot(r.p, '#8a7a6e66', 3);
     for (const s of this.g.ships) if (!s.dead && !s.isPlayer) dot(s.pos, s === this.g.marker ? '#ffc65c' : s.def.style === 'static' && s.side === 'ally' ? '#f4ecdb' : s.side === 'foe' ? '#ff6a33' : '#4b9bff', s === t ? 9 : s.r > 60 ? 7 : 5); for (const q of this.g.shots) if (q.kind === 'nova' && q.src.side === 'foe') dot(q.p, '#ffc65c', 3);
     c.fillStyle = '#f4ecdb'; c.beginPath(); c.moveTo(m, m - 11); c.lineTo(m + 7, m + 8); c.lineTo(m - 7, m + 8); c.fill();

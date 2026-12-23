@@ -18,6 +18,19 @@ export const FLEET = {
     weapons: [lance(40), lance(40), lance(40, 180), nova(220)], sig: 'wing', blurb: 'Launches a flight of interceptors to hunt for you.' },
   battleship: { name: 'Supernova', cls: 'Battleship', file: 'Blue_Supernova_Battleship', hull: 1700, shield: 640, speed: 60, turn: 0.33,
     weapons: [lance(50), lance(50), lance(50, 180), lance(50, 180), nova(300, 7)], sig: 'supernova', blurb: 'Slow to turn. Whatever is ahead of the main gun stops existing.' },
+  // Built in js/ships.js. price in salvage; rank needed to buy.
+  zenith: { name: 'Zenith', cls: 'Strike corvette', hull: 780, shield: 390, speed: 116, turn: 0.92, price: 0, rank: 0,
+    weapons: [cannon(25), cannon(25), cannon(25), nova(220, 5)], sig: 'lock', blurb: 'A tuning fork around one long gun. Marks a target and everyone hits it harder.' },
+  equinox: { name: 'Equinox', cls: 'Science vessel', hull: 980, shield: 620, speed: 86, turn: 0.58, price: 350, rank: 1,
+    weapons: [lance(38), lance(38), lance(38, 180), nova(230)], sig: 'tide', blurb: 'Two hulls and one great hoop. Pushes a whole fleet away with a wave of gravity.' },
+  solstice: { name: 'Solstice', cls: 'Heavy escort', hull: 1150, shield: 500, speed: 98, turn: 0.7, price: 600, rank: 2,
+    weapons: [cannon(31), cannon(31), cannon(31), cannon(31), lance(36, 180), nova(260, 5.5)], sig: 'barrage', blurb: 'Three raked engines and a hammer for a face.' },
+  analemma: { name: 'Analemma', cls: 'Long-range explorer', hull: 1300, shield: 600, speed: 92, turn: 0.54, price: 800, rank: 3,
+    weapons: [lance(43), lance(43), lance(43, 180), nova(240)], sig: 'mend', blurb: 'Bent into the path the sun draws in a year. Heals every friendly ship near it.' },
+  umbra: { name: 'Umbra', cls: 'Shadow raider', hull: 860, shield: 420, speed: 112, turn: 0.86, price: 1000, rank: 4,
+    weapons: [cannon(29), cannon(29), cannon(29), nova(320, 6)], sig: 'blink', blurb: 'Steps out of space and back in behind them, with triple damage.' },
+  daybreak: { name: 'Daybreak', cls: 'Dreadnought', hull: 2200, shield: 780, speed: 56, turn: 0.3, price: 1800, rank: 5,
+    weapons: [lance(56), lance(56), lance(56), lance(56, 180), lance(56, 180), nova(340, 7)], sig: 'muster', blurb: 'A cathedral under sail. Calls two warships to its side.' },
 };
 
 export const FOES = {
@@ -29,6 +42,11 @@ export const FOES = {
     weapons: [{ ...nova(150, 9), arc: 60 * D }, { ...lance(12, 0, 1.6) }] },
   scythe: { name: 'Scythe', cls: 'Tithe war-reaper', hull: 1350, shield: 430, speed: 66, turn: 0.38, style: 'broadside', pay: 70,
     weapons: [lance(26), lance(26), lance(26, 180), { ...nova(130, 11) }] },
+  maul: { name: 'Maul', cls: 'Tithe rammer', hull: 760, shield: 120, speed: 118, turn: 0.55, style: 'ram', pay: 40, weapons: [{ ...cannon(9, 0.9), range: 600 }] },
+  cantor: { name: 'Cantor', cls: 'Tithe shield-singer', hull: 560, shield: 340, speed: 64, turn: 0.5, style: 'sniper', sing: true, pay: 45, weapons: [{ ...lance(13, 0, 1.6) }] },
+  censer: { name: 'Censer', cls: 'Tithe hive-bell', hull: 1500, shield: 360, speed: 48, turn: 0.32, style: 'sniper', brood: true, pay: 85, weapons: [{ ...lance(20), arc: Math.PI }] },
+  magpie: { name: 'Magpie', cls: 'Scavenger skiff', hull: 170, shield: 60, speed: 128, turn: 1.2, style: 'swarm', pay: 14, scav: true, weapons: [{ ...cannon(6, 0.6), range: 520 }] },
+  rook: { name: 'Rook', cls: 'Scavenger gunship', hull: 760, shield: 200, speed: 74, turn: 0.5, style: 'broadside', pay: 38, scav: true, weapons: [{ ...lance(20), range: 800 }, { ...cannon(10, 0.8), range: 650 }, { ...nova(110, 11) }] },
   spire: { name: 'Siphon Spire', cls: 'Tithe star-tap', hull: 1500, shield: 380, speed: 0, turn: 0, style: 'static', pay: 60,
     weapons: [{ ...lance(24, 0, 1.5), arc: Math.PI }, { ...lance(24, 0, 1.9), arc: Math.PI }] },
   anchor: { name: 'Crown Anchor', cls: 'Shields the Throne', hull: 800, shield: 0, speed: 0, turn: 0, style: 'anchor', pay: 40,
@@ -37,6 +55,13 @@ export const FOES = {
     weapons: [{ ...lance(30), arc: Math.PI }, { ...lance(30, 0, 1.6), arc: Math.PI }, { ...nova(150, 8), arc: Math.PI }] },
 };
 export const NEUTRAL = {
+  post: { name: 'Trade post', cls: 'Trade post', hull: 4500, shield: 500, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(18, 0, 1.4), arc: Math.PI }] },
+  anomaly: { name: 'Anomaly', cls: 'Unexplained', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  cache: { name: 'Drifting cache', cls: 'Lost cargo', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  star: { name: 'Star', cls: 'Star system', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  courier: { name: 'Courier', cls: 'Civilian courier', hull: 300, shield: 120, speed: 90, turn: 0.7, style: 'haul', weapons: [] },
+  liner: { name: 'Liner', cls: 'Passenger liner', hull: 1800, shield: 300, speed: 40, turn: 0.2, style: 'haul', weapons: [] },
+  miner: { name: 'Miner', cls: 'Mining tug', hull: 700, shield: 150, speed: 34, turn: 0.3, style: 'haul', weapons: [] },
   hauler: { name: 'Hauler', cls: 'Civilian freighter', hull: 1500, shield: 260, speed: 46, turn: 0.3, style: 'haul', weapons: [] },
   station: { name: 'Meridian Station', cls: 'Fleet starbase', hull: 9000, shield: 900, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(30, 0, 1.2), arc: Math.PI }, { ...lance(30, 0, 1.5), arc: Math.PI }] },
   yard: { name: 'Slipyard', cls: 'Shipyard', hull: 5000, shield: 500, speed: 0, turn: 0, style: 'static', dock: true, weapons: [] },
@@ -58,6 +83,11 @@ export const ABILITIES = {
   snare: { name: 'Gravity snare', cd: 32, icon: 'M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0M12 5a7 7 0 017 7M12 19a7 7 0 01-7-7M12 1a11 11 0 0111 11M12 23A11 11 0 011 12', tip: 'Drags enemies together and crushes them' },
 };
 export const SIGNATURES = {
+  lock: { name: 'Kill lock', cd: 34, tip: 'Your target takes 60% more damage for 10 seconds' },
+  tide: { name: 'Gravity tide', cd: 40, tip: 'Hurls every nearby enemy away' },
+  mend: { name: 'Second sunrise', cd: 48, tip: 'Restores hull and shields for you and nearby friends' },
+  blink: { name: 'Shadow step', cd: 32, tip: 'Appear behind your target with triple damage' },
+  muster: { name: 'Muster', cd: 75, tip: 'Two warships join you for 50 seconds' },
   collapse: { name: 'Light collapse', cd: 55, tip: 'Drains everything near you, then detonates' },
   ghost: { name: 'Ghost wake', cd: 40, tip: 'Unseen for 8 seconds, triple damage on exit' },
   barrage: { name: 'Flare barrage', cd: 42, tip: 'Guns fire three times as fast for 6 seconds' },
@@ -89,6 +119,13 @@ export const SKY = {
   saffron: { a: 0x6a4a10, b: 0x7a2438, sun: 0xffe0a8, dir: [0.75, 0.3, 0.4], bodies: [B('desert', 640, [1500, -420, -2200], 0x9a5a2c, 0xe0b070, { air: 0xe0a060 }), B('desert', 230, [-900, 420, -2500], 0x7a3a24, 0xc08050, { air: 0xc07848 }), B('moon', 70, [250, 40, -2100], 0x8a7460, 0xb09a80)] },
   dark: { a: 0x141030, b: 0x26203c, sun: 0xb8c4ff, dir: [-0.4, 0.3, 0.7], bodies: [B('moon', 700, [-1700, -380, -2000], 0x3c4048, 0x666a72), B('gas', 330, [1900, 420, -2600], 0x2a2050, 0x5a4a8a, { air: 0x4030a0 })] },
 };
+Object.assign(SKY, {
+  vesper: { a: 0x3a1f6a, b: 0xb0507a, sun: 0xffd0c0, dir: [-0.6, 0.35, 0.6], bodies: [B('terran', 520, [1500, -380, -2100], 0, 0, { air: 0x9f8fff }), B('gas', 360, [-1900, 500, -2300], 0x7a4a7a, 0xe0b0c0, { ring: true, air: 0x9060a0 }), B('moon', 90, [700, 260, -2200], 0x8a7f88, 0xb5a9b0)] },
+  kettle: { a: 0x0f3a34, b: 0x7a7a2a, sun: 0xfff0b8, dir: [0.65, 0.4, 0.5], bodies: [B('gas', 900, [-1500, -700, -2300], 0x4f7a5a, 0xd8d6a0, { air: 0x7a9a60 }), B('lava', 150, [600, 280, -2300], 0x33251f, 0, { air: 0xa04018 }), B('ice', 110, [1500, -120, -2100], 0xa8c4c0, 0xe6f0ea, { air: 0x609080 })] },
+  tamarisk: { a: 0x1f3f7a, b: 0xc07a3a, sun: 0xfff0dc, dir: [0.5, 0.55, 0.45], bodies: [B('desert', 700, [-1700, -500, -2200], 0x8a4a34, 0xd8a070, { air: 0xd89070, ring: true }), B('terran', 180, [1300, 380, -2400], 0, 0, { air: 0x70b0e0 })] },
+  orison: { a: 0x101018, b: 0x6a1a10, sun: 0xff7a40, dir: [0.3, 0.2, 0.9], bodies: [B('moon', 620, [1600, -300, -2100], 0x2c2826, 0x54433c), B('lava', 240, [-1500, 420, -2300], 0x1c1614, 0, { air: 0xc03a10 })] },
+  reach: { a: 0x12265e, b: 0x5a2a6e, sun: 0xdfe8ff, dir: [0.2, 0.8, 0.5], bodies: [] },
+});
 for (const id in SKY) SKY[id].id = id;
 const OPS = 'Rhee, operations', ADM = 'Admiral Oduya', SPK = 'Tithe voice';
 
@@ -132,7 +169,7 @@ export const MISSIONS = [
       { say: [ADM, 'The anchors feed its shield. Take them first. If you see a thin line of light, get off it.'] }, { spawn: ['thorn', 2, 1400, 40] }, { until: 'anchors' },
       { say: [SPK, 'You have opened the door. Come in. Be warm.'] }, { goal: 'Destroy the Pyre Throne' }, { spawn: ['splinter', 6, 1500, 180] }, { spawn: ['scythe', 1, 1700, 90] }, { until: 'clear' },
       { say: [ADM, 'It is only a star again. Let it shine. All ships, come home.'] }, { wait: 4 } ] },
-  { id: 'voyage', name: 'Open voyage', brief: 'Eight star systems, one ship. Open the star chart and warp where you like.', sky: SKY.relay, allies: [], open: true, steps: [] },
+  { id: 'voyage', name: 'Explore the Reach', brief: 'Fly anywhere. Dock, take contracts, survey worlds, pick your fights.', sky: SKY.relay, allies: [], open: true, steps: [] },
   { id: 'watch', name: 'Last watch', brief: 'Endless waves, each worse than the last. How long can you hold?', sky: SKY.line, allies: [], endless: true, steps: [] },
 ];
 
@@ -155,4 +192,40 @@ export const SYSTEMS = [
     steps: [{ say: [OPS, 'No sun, no traffic, and two spires. I do not like it here.'] }, { goal: 'Destroy both Siphon Spires' }, { spawn: ['brand', 2, 1500, 0] }, { until: 'spires', left: 1 }, { spawn: ['scythe', 1, 1500, 150] }, { until: 'spires', left: 0 }, { until: 'clear' }, { say: [OPS, 'Quiet. The good kind, this time.'] }] },
   { id: 'hearth', name: 'The Hearth', xy: [93, 34], danger: 6, sky: SKY.throne, info: 'Where the Tithe keep their stolen stars. Bring everything.', structures: [['spire', [1500, 0, 700]]], rocks: 40,
     steps: [{ say: [SPK, 'You came all this way to be cold.'] }, { spawn: ['throne', 1, 1900, 0] }, { spawn: ['scythe', 2, 1600, -40] }, { goal: 'Destroy the Tithe hearth fleet' }, { until: 'clear' }, { until: 'spires', left: 0 }, { say: [ADM, 'Every lamp in the Reach is burning tonight, Captain. That is your doing.'] }] },
+  { id: 'vesper', name: 'Vesper', xy: [14, 26], danger: 1, sky: SKY.vesper, info: 'Resort worlds and slow liners under a violet sky.', structures: [['ring', [1200, -60, 500]], G], traffic: 2, steps: [{ say: ['Vesper approach', 'Welcome to Vesper. Please admire the view at a safe speed.'] }] },
+  { id: 'kettle', name: 'Kettle', xy: [55, 14], danger: 2, sky: SKY.kettle, info: 'Gas miners, bad coffee and worse scavengers.', structures: [['refinery', [1000, 40, -500]], G], traffic: 1, rocks: 90, steps: [{ say: ['Kettle miners', 'Scavengers again. They took the good drill this time.'] }] },
+  { id: 'tamarisk', name: 'Tamarisk', xy: [30, 90], danger: 2, sky: SKY.tamarisk, info: 'The last trade post before the empty south.', structures: [['post', [900, -30, 300]], G], traffic: 2, steps: [{ say: ['Tamarisk post', 'Dock if you have something to sell. Dock if you do not. We are bored.'] }] },
+  { id: 'orison', name: 'Orison', xy: [88, 88], danger: 5, sky: SKY.orison, info: 'A dying star the Tithe pray to. They do not like visitors.', structures: [['spire', [1500, 60, 300]], ['spire', [-1300, -40, 1400]]], rocks: 60, steps: [{ say: [SPK, 'Kneel, or be fuel.'] }] },
 ];
+// Everything below is what makes a system worth wandering: named places, patrols and worlds.
+const more = {
+  meridian: { places: [['relay', [-2600, 120, -1500], 'Old Lantern'], ['cache', [2700, -200, 1900]], ['anomaly', [-1500, 260, 3100], 'The Whisper']], patrols: [['magpie', 2]], worlds: ['Meridian Prime', 'Tally', 'Old Brass'], extra: ['courier', 'liner'] },
+  marigold: { places: [['post', [-2400, -60, 1700], 'Grainfall Post'], ['cache', [3300, 180, 700]], ['wreck', [1200, -260, -3300], 'The Long Reaper']], patrols: [['magpie', 3, 'rook', 1], ['thorn', 2, 'splinter', 3]], worlds: ['Harrow', 'Sweetwater', 'Chaff'], extra: ['courier'] },
+  pale: { places: [['anomaly', [-2300, 60, -1900], 'Frost Choir'], ['cache', [2900, 240, -1500]], ['relay', [900, -180, 3000], 'Pale Lantern']], patrols: [['thorn', 2, 'cantor', 1], ['magpie', 3]], worlds: ['Palewater', 'Shiver', 'Thimble'], extra: ['courier'] },
+  cinder: { places: [['yard', [-2300, 80, 1500], 'Cinder Yard'], ['wreck', [2600, -200, -2000], 'Ash Hulk'], ['anomaly', [500, 340, 3300], 'The Ember Eye']], patrols: [['thorn', 3, 'maul', 1], ['brand', 1, 'splinter', 4], ['rook', 1, 'magpie', 2]], worlds: ['Cinder', 'Clinker'], extra: ['miner'] },
+  saffron: { places: [['post', [-2100, 40, -1700], 'Saffron Exchange'], ['cache', [2900, -120, 2300]], ['cache', [-2900, 220, 1600]]], patrols: [['rook', 2, 'magpie', 3], ['thorn', 3]], worlds: ['Big Sister', 'Little Sister', 'Pebble'], extra: ['liner', 'courier', 'miner'] },
+  hollow: { places: [['wreck', [-2300, 160, -1600], 'The Drowned Bell'], ['anomaly', [3000, -100, -1800], 'Crownlight'], ['cache', [-900, 260, 3200]]], patrols: [['scythe', 1, 'splinter', 3], ['maul', 2, 'cantor', 1], ['magpie', 4, 'rook', 1]], worlds: ['Hollow', 'Regent', 'Page'] },
+  dark: { places: [['anomaly', [-2600, 40, 1400], 'No Echo'], ['cache', [2800, 200, 1900]], ['wreck', [500, -260, -3100], 'Lamplighter']], patrols: [['brand', 2, 'thorn', 2], ['censer', 1, 'splinter', 2], ['scythe', 1, 'cantor', 1]], worlds: ['Blindman', 'Nightjar'] },
+  hearth: { places: [['anomaly', [-2700, 100, -2100], 'The Unlit'], ['cache', [3000, -200, -2300]]], patrols: [['scythe', 2, 'cantor', 1], ['censer', 1, 'maul', 2], ['brand', 2, 'thorn', 3]], worlds: ['Hearthstone', 'Tinder'] },
+  vesper: { places: [['post', [-2200, 60, -1500], 'Violet Market'], ['anomaly', [2600, 220, -2200], 'The Slow Bloom'], ['cache', [-1200, -200, 3000]]], patrols: [['magpie', 3], ['thorn', 2]], worlds: ['Evensong', 'Bishop', 'Cufflink'], extra: ['liner', 'liner', 'courier'] },
+  kettle: { places: [['yard', [-2300, -80, 1600], 'Kettle Drydock'], ['cache', [2700, 160, 2100]], ['wreck', [2200, -220, -2700], 'Salted Hulk']], patrols: [['rook', 2, 'magpie', 3], ['magpie', 5], ['thorn', 2, 'maul', 1]], worlds: ['Kettle', 'Stove', 'Saucer'], extra: ['miner', 'miner', 'miner'] },
+  tamarisk: { places: [['relay', [-2500, 140, 1500], 'South Lantern'], ['anomaly', [2500, 80, -2500], 'Mirage'], ['cache', [600, -240, -3200]]], patrols: [['rook', 1, 'magpie', 3], ['maul', 2]], worlds: ['Tamarisk', 'Green Door'], extra: ['courier', 'miner'] },
+  orison: { places: [['wreck', [2700, 160, -2200], 'The Kneeling Ship'], ['anomaly', [-2700, -80, -1700], 'Last Prayer'], ['cache', [900, 260, 3300]]], patrols: [['censer', 1, 'cantor', 1, 'splinter', 2], ['scythe', 2], ['maul', 3, 'brand', 1]], worlds: ['Orison', 'Censure'] },
+};
+for (const q of SYSTEMS) Object.assign(q, more[q.id]);
+// Open space between the stars. Every system is a sun you can fly to.
+export const deepAt = q => [(q.xy[0] - 54) * 130, ((q.xy[0] * 7 + q.xy[1] * 3) % 9 - 4) * 40, (q.xy[1] - 52) * 105];
+export const REACH = { id: 'reach', name: 'The Reach', deep: true, danger: 1, xy: [50, 50], sky: SKY.reach, info: 'Open space.', steps: [], rocks: 0,
+  places: [...SYSTEMS.map(q => ['star', deepAt(q), q.name, q.id]), ['anomaly', [-1700, 60, 900], 'The Lost Hour'], ['wreck', [900, -80, -1500], 'Quiet Convoy'], ['cache', [2300, 60, 1300]], ['cache', [-3400, -60, -900]], ['post', [-300, -120, 2300], 'Halfway House'], ['anomaly', [3300, 120, -300], 'Blue Tangle']],
+  patrols: [['magpie', 3, 'rook', 1], ['thorn', 3], ['scythe', 1, 'thorn', 1], ['maul', 2, 'splinter', 2], ['rook', 2]], extra: ['courier', 'liner', 'hauler'] };
+export const RANKS = [[0, 'Lookout'], [120, 'Pathfinder'], [320, 'Lamplighter'], [650, 'Warden'], [1100, 'Lodestar'], [1700, 'Daybringer'], [2600, 'Keeper of the Reach']];
+export const rankOf = xp => RANKS.findLastIndex(q => xp >= q[0]);
+const FACTS = {
+  terran: ['Rain on both hemispheres. Someone has planted orchards.', 'Two moons of tide and one very old lighthouse.', 'Warm seas, and lights on the night side.'], gas: ['Storms older than the fleet. The miners have named each one.', 'The rings are ground-up moons. They chime on long-wave radio.'],
+  lava: ['The crust turns over every nine years. Nobody holds land here for long.', 'Rivers of iron. The Tithe call it a font.'], ice: ['An ocean under forty kilometres of ice, and something in it is singing.', 'The glaciers glow faintly blue at dusk.'],
+  desert: ['Dunes the height of mountains, all facing the same way.', 'Salt flats, wind farms, and one good bakery.'], moon: ['Craters with frost in them. Boot prints beside one.', 'A quiet rock with a perfect view.'],
+  anomaly: ['It repeats the last thing you said, eleven seconds early.', 'Clocks on the near side of the ship are now a minute fast.', 'It is warm, it is humming, and it is not on any chart.'], wreck: ['The log ends mid-sentence. The crew quarters are neatly made.', 'The star in its cage went out long ago. Someone let it go.', 'Hull plates scratched with a map. We copied it.'],
+  cache: ['Tea, spare valves, and a birthday card forty years late.', 'Sealed cargo, no owner. The salvage law is on our side.', 'Seed-glass, still good. The Harbour Ring will be glad.'], array: ['It heard us coming two days ago.'], relay: ['Still lit. Somebody has been changing the bulbs.'],
+};
+export const factFor = (kind, key) => { const f = FACTS[kind] || ['Noted in the log.']; let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return f[h % f.length]; };
+export const discoveries = SYSTEMS.reduce((n, q) => n + q.sky.bodies.length + q.places.concat(q.structures.map(p => [p[0]])).filter(p => ['anomaly', 'wreck', 'cache', 'array', 'relay'].includes(p[0])).length, 0) + REACH.places.filter(p => ['anomaly', 'wreck', 'cache'].includes(p[0])).length;

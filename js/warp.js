@@ -19,14 +19,14 @@ export class Warp {
   update(dt, ship, fx, cam) {
     const W = this.on; this.flash = Math.max(0, this.flash - dt * 1.7); if (!W) { this.blur = Math.max(0, this.blur - dt * 1.6); this.m.visible = false; return; } W.t += dt; const nose = ship.fwd;
     if (W.phase === 'charge') {
-      const k = Math.min(1, W.t / 2.6); this.blur = k * k * 0.25; for (let i = 0; i < 4; i++) { const o = new THREE.Vector3().randomDirection().multiplyScalar(ship.r * (1.4 + Math.random())); fx.part(o.clone().add(ship.pos), o.multiplyScalar(-1.6), BLUE, 8 + k * 14, 0.5, { a: 0.7 }); }
+      const k = Math.min(1, W.t / (W.quick ? 0.9 : 2.6)); this.blur = k * k * 0.25; for (let i = 0; i < 4; i++) { const o = new THREE.Vector3().randomDirection().multiplyScalar(ship.r * (1.4 + Math.random())); fx.part(o.clone().add(ship.pos), o.multiplyScalar(-1.6), BLUE, 8 + k * 14, 0.5, { a: 0.7 }); }
       if (k >= 1) { W.phase = 'leap'; W.t = 0; W.from = ship.pos.clone(); audio.play('leap'); fx.ring(ship.pos, BLUE, ship.r * 7, 1.2, false); }
     } else if (W.phase === 'leap') {
       const k = W.t / 0.55, s = Math.pow(Math.min(1, k), 3); ship.pos.copy(W.from).addScaledVector(nose, s * 2600); ship.obj.scale.set(1 + s * 9, 1 - s * 0.45, 1 - s * 0.45); ship.sync(0); this.blur = 0.25 + s * 0.75;
       for (let i = 0; i < 6; i++) fx.part(ship.pos.clone().addScaledVector(nose, -Math.random() * 300 * s), new THREE.Vector3(), BLUE, 26, 0.5, { a: 0.7 });
       if (k >= 1) { W.phase = 'tube'; W.t = 0; this.flash = 1; ship.obj.scale.set(1, 1, 1); ship.pos.set(0, 0, 0); ship.yaw = ship.pitch = ship.roll = 0; ship.sync(0); audio.play('tube'); W.reset?.(); }
     } else if (W.phase === 'tube') {
-      const end = W.short ? 1.5 : 3.6; if (!W.asked && W.t > 0.3) { W.asked = true; Promise.resolve(W.load?.()).catch(e => { console.error(e); W.failed = true; }).then(() => { W.loaded = true; }); }
+      const end = W.short ? 1.5 : W.quick ? 1.4 : 3.6; if (!W.asked && W.t > 0.3) { W.asked = true; Promise.resolve(W.load?.()).catch(e => { console.error(e); W.failed = true; }).then(() => { W.loaded = true; }); }
       this.m.visible = true; this.m.material.uniforms.a.value = 1; this.m.position.copy(ship.pos); this.m.quaternion.copy(ship.obj.quaternion); this.blur = 0.16; ship.roll = Math.sin(W.t * 2.2) * 0.05; ship.sync(0);
       if (W.t > end && W.loaded) { W.phase = 'exit'; W.t = 0; this.flash = 1; audio.play('arrive'); fx.ring(ship.pos, BLUE, ship.r * 8, 1.3, false); ship.speed = 520; W.done?.(W.failed); }
     } else { const k = W.t / 0.7; this.m.material.uniforms.a.value = 1 - smooth(k); this.m.position.copy(ship.pos); this.blur = 0.3 * (1 - k); if (k >= 1) this.on = null; }

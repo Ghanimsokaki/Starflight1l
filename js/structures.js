@@ -6,6 +6,13 @@ import { foeModel } from './foes.js';
 const P = Math.PI, C = Math.cos, S = Math.sin;
 const glow = (c, i) => new (gfx.tier ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ color: 0, emissive: c, emissiveIntensity: i });
 const RECIPES = {
+  hull: () => plated({ color: 0xc4c8ce, roughness: 0.4, metalness: 0.55 }, { cell: 2.6, tone: 0.18, win: 0.45, paint: [0.06, 0.16, 0.42], depth: 0.05, wear: 0.7 }),
+  navy: () => plated({ color: 0x2a4c8e, roughness: 0.36, metalness: 0.6 }, { cell: 2.8, tone: 0.18, depth: 0.05, wear: 0.7 }),
+  steel: () => plated({ color: 0x565c66, roughness: 0.42, metalness: 0.8 }, { cell: 2, tone: 0.28, depth: 0.05 }),
+  night: () => plated({ color: 0x1a1d26, roughness: 0.3, metalness: 0.85 }, { cell: 3.4, tone: 0.4, depth: 0.04, wear: 0.5 }),
+  scrap: () => plated({ color: 0x8a7a5c, roughness: 0.7, metalness: 0.45 }, { cell: 2.2, tone: 0.7, paint: [0.05, 0.3, 0.24], depth: 0.08, wear: 1.3 }),
+  brass: () => plated({ color: 0x9c7a3c, roughness: 0.35, metalness: 0.9 }, { cell: 2.4, tone: 0.2, depth: 0.04 }),
+  acid: () => glow(0x7dff6a, 2.2), ion: () => glow(0x6fb6ff, 2.6), sunny: () => glow(0xffcf7a, 2.4),
   ivory: () => plated({ color: 0xbfbdb6, roughness: 0.5, metalness: 0.35 }, { cell: 9, tone: 0.12, win: 0.5, paint: [0.05, 0.13, 0.36], depth: 0.05, wear: 0.45 }),
   grey: () => plated({ color: 0x7d838c, roughness: 0.5, metalness: 0.7 }, { cell: 5, tone: 0.22, depth: 0.12 }),
   dark: () => plated({ color: 0x272b33, roughness: 0.55, metalness: 0.75 }, { cell: 4, tone: 0.3, depth: 0.1 }),
@@ -22,7 +29,7 @@ const RECIPES = {
 };
 // Made on first use, so nothing is compiled for a structure the player never meets.
 const made = {}, M = new Proxy(made, { get: (t, k) => t[k] ||= RECIPES[k]() });
-class Kit {
+export class Kit {
   constructor() { this.parts = {}; this.subs = []; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); (this.parts[mat] ||= []).push(g); return this; }
   box(mat, l, h, w, ...r) { return this.add(mat, new THREE.BoxGeometry(l, h, w), ...r); }
@@ -30,17 +37,44 @@ class Kit {
   ring(mat, R, t, ...r) { return this.add(mat, new THREE.TorusGeometry(R, t, gfx.tier ? 8 : 5, Math.round((R * 0.5 + 24) * (gfx.tier ? 1 : 0.5))), ...r); }
   ball(mat, r, ...a) { return this.add(mat, new THREE.SphereGeometry(r, 28, 18), ...a); }
   lathe(mat, pts, ...r) { return this.add(mat, new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 40), ...r); }
+  // A hull skinned over cross-sections: [x, half-width, half-height, centre y, squareness, centre z]
+  loft(mat, secs, seg = 28, mirror = false) {
+    const P2 = (q, i) => { const a = i / seg * 2 * P, e = 2 / (q[4] || 2), c = C(a), s = S(a); return [q[0], (q[3] || 0) + Math.sign(s) * Math.pow(Math.abs(s), e) * q[2], (q[5] || 0) + Math.sign(c) * Math.pow(Math.abs(c), e) * q[1]]; }, sub = 4, all = [];
+    for (let i = 0; i < secs.length - 1; i++) for (let k = 0; k < (gfx.tier ? sub : 2); k++) { const n = gfx.tier ? sub : 2, t = k / n, u = t * t * (3 - 2 * t) * 0.5 + t * 0.5, a = secs[i], b = secs[i + 1]; all.push([0, 1, 2, 3, 4, 5].map(j => { const A = a[j] ?? (j === 4 ? 2 : 0), B = b[j] ?? (j === 4 ? 2 : 0); return A + (B - A) * (j ? u : t); })); } all.push(secs.at(-1));
+    const pos = [], idx = []; all.forEach(q => { for (let i = 0; i <= seg; i++) pos.push(...P2(q, i)); }); const w = seg + 1; for (let r = 0; r < all.length - 1; r++) for (let i = 0; i < seg; i++) { const a = r * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (const [r, f] of [[0, 1], [all.length - 1, 0]]) { const q = all[r], c = pos.length / 3; pos.push(q[0], q[3] || 0, q[5] || 0); for (let i = 0; i < seg; i++) f ? idx.push(c, r * w + i + 1, r * w + i) : idx.push(c, r * w + i, r * w + i + 1); }
+    const make = z => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.map((v, i) => i % 3 === 2 ? v * z : v), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(z < 0 ? idx.flatMap((v, i) => i % 3 ? [] : [idx[i], idx[i + 2], idx[i + 1]]) : idx); g.computeVertexNormals(); return g; };
+    this.add(mat, make(1)); if (mirror) this.add(mat, make(-1)); return this;
+  }
+  both(fn) { fn(1); fn(-1); return this; }
+  drive(x, y, z, r) { (this.drives ||= []).push([x, y, z, r]); this.cyl('steel', r * 1.25, r * 0.95, r * 1.6, x + r * 0.5, y, z, 0, 0, P / 2).cyl('ion', r * 0.86, r * 0.86, 0.3, x - r * 0.36, y, z, 0, 0, P / 2); return this; }
+  gun(x, y, z, k = 1, up = 1) { this.cyl('steel', 1.1 * k, 1.3 * k, 0.6 * k, x, y, z).box('hull', 1.9 * k, 0.8 * k, 1.3 * k, x + 0.2 * k, y + 0.5 * k * up, z); for (const s of [0.32, -0.32]) this.cyl('steel', 0.14 * k, 0.16 * k, 2.6 * k, x + 2 * k, y + 0.6 * k * up, z + s * k, 0, 0, P / 2); return this; }
   strut(mat, a, b, r) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), gfx.tier ? 6 : 3); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); const m = A.add(B).multiplyScalar(0.5); return this.add(mat, g, m.x, m.y, m.z); }
   truss(mat, a, b, w, n, r = 0.8) { // square lattice beam
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), T = d.clone().normalize(), u = new THREE.Vector3().crossVectors(T, Math.abs(T.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(w), v = new THREE.Vector3().crossVectors(T, u); const at = (i, k) => A.clone().addScaledVector(d, i / n).addScaledVector(u, k & 1 ? 1 : -1).addScaledVector(v, k & 2 ? 1 : -1).toArray(), o = [0, 1, 3, 2];
     for (let k = 0; k < 4; k++) { this.strut(mat, at(0, k), at(n, k), r); for (let i = 0; i < n; i++) this.strut(mat, at(i, o[k]), at(i + 1, o[(k + 1) % 4]), r * 0.6); } return this; }
   clutter(n, R, y, h, seed = 1) { if (!gfx.tier) n = Math.round(n / 3); let s = seed * 7919; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const a = r() * 2 * P, w = 2 + r() * 6; this.box(r() < 0.6 ? 'grey' : 'dark', 2 + r() * 3, 2 + r() * h, w, C(a) * R, y + (r() - 0.5) * h, -S(a) * R, 0, a); } return this; }
   sub(speed, axis = 'y') { const k = new Kit(); k.speed = speed; k.axis = axis; this.subs.push(k); return k; }
-  done() { const g = new THREE.Group(); for (const m in this.parts) { const o = new THREE.Mesh(mergeGeometries(this.parts[m]), M[m]); o.castShadow = o.receiveShadow = !/warm|cool|red|gold|film|land/.test(m); g.add(o); } for (const k of this.subs) { const o = k.done(); o.userData.spin = [k.axis, k.speed]; g.add(o); } return g; }
+  done() { const g = new THREE.Group(); for (const m in this.parts) { const o = new THREE.Mesh(mergeGeometries(this.parts[m]), M[m]); o.castShadow = o.receiveShadow = !/warm|cool|red|gold|film|land|acid|ion|sunny/.test(m); if (m === 'hull' || m === 'night') o.userData.hull = 'Hull'; g.add(o); } if (this.drives) g.userData.drives = this.drives; for (const k of this.subs) { const o = k.done(); o.userData.spin = [k.axis, k.speed]; g.add(o); } return g; }
 }
-const ringOf = (n, fn, off = 0) => { for (let i = 0; i < n; i++) fn(i / n * 2 * P + off, i); };
+export const ringOf = (n, fn, off = 0) => { for (let i = 0; i < n; i++) fn(i / n * 2 * P + off, i); };
 
 export const STRUCT = {
+  // Trade post: a stack of mismatched decks around a brass mast.
+  post() {
+    const k = new Kit(); k.cyl('steel', 5, 5, 170, 0, 0, 0).cyl('brass', 2, 5, 50, 0, 108, 0).ball('gold', 3, 0, 135, 0); [[44, 14, 40, 6], [62, 10, 8, 8], [36, 16, -26, 5], [52, 8, -56, 7]].forEach(([R, h, y, n], i) => { k.cyl(i % 2 ? 'rust' : 'ivory', R, R * 0.92, h, 0, y, 0).ring('warm', R + 0.4, 0.6, 0, y + h * 0.2, 0, P / 2).clutter(16, R * 0.6, y + h * 0.7, 8, i + 3); ringOf(n, a => { const c = C(a), s = -S(a); k.truss('grey', [c * R, y, s * R], [c * (R + 30), y, s * (R + 30)], 1.6, 4, 0.4).box(i % 2 ? 'blue' : 'rust', 16, 9, 11, c * (R + 36), y, s * (R + 36), 0, a); }, i * 0.4); }); k.lathe('grey', [[1, 76], [16, 82], [24, 92], [23, 93], [14, 84], [1, 78]], 0, 0, 0, 0.3); return k.done();
+  },
+  // A knot of light that should not be here.
+  anomaly() {
+    const g = new THREE.Group(), m = shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: clock }, vertexShader: 'varying vec3 p,n,v;uniform float t;void main(){p=position;vec3 q=position*(1.+.12*sin(position.y*.12+t*1.7)+.1*sin(position.x*.15-t));vec4 m=modelViewMatrix*vec4(q,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}', fragmentShader: NOISE + 'varying vec3 p,n,v;uniform float t;void main(){float f=n3(p*.07+t*.25);float r=pow(1.-abs(dot(n,v)),1.6);float b=smoothstep(.06,0.,abs(f-.5));gl_FragColor=vec4(mix(vec3(.2,.9,.8),vec3(.95,.5,1.),f)*(r*.8+b*1.8),r*.5+b*.8);}' });
+    for (const [r, s] of [[44, 0.2], [27, -0.5]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, gfx.tier ? 9 : 4), m); o.userData.spin = ['y', s]; g.add(o); } return g;
+  },
+  cache() { const k = new Kit(); k.box('rust', 16, 9, 9).box('steel', 17, 1.4, 9.8, 0, 3, 0).box('steel', 17, 1.4, 9.8, 0, -3, 0).both(s => k.box('steel', 1.4, 10, 10, s * 5, 0, 0)).ball('acid', 1, 0, 6, 0).box('acid', 2, 0.6, 9.4, 0, 0, 0); const o = k.done(), g = new THREE.Group(); o.userData.spin = ['y', 0.4]; o.rotation.z = 0.5; g.add(o); return g; },
+  // A whole system seen from open space.
+  star() {
+    const g = new THREE.Group(), sun = new THREE.Mesh(new THREE.SphereGeometry(46, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffffff })); sun.name = 'sun'; g.add(sun); const orbits = new THREE.Group(); orbits.userData.spin = ['y', 0.03];
+    [[120, 9, 0x4f86c8], [170, 14, 0xc49a68], [225, 7, 0x9fb7bd]].forEach(([R, r, c], i) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.12 })); o.position.set(C(i * 2.2) * R, 0, S(i * 2.2) * R); orbits.add(o); const l = new THREE.Mesh(new THREE.TorusGeometry(R, 0.35, 4, 90), new THREE.MeshBasicMaterial({ color: 0xf4ecdb, transparent: true, opacity: 0.2 })); l.rotation.x = P / 2; g.add(l); }); g.add(orbits); return g;
+  },
   // Meridian Station: a spindle under a crown of solar petals.
   station() {
     const k = new Kit(); k.lathe('ivory', [[0, -170], [7, -168], [10, -120], [26, -96], [30, -60], [22, -48], [22, -20], [46, -8], [54, 6], [50, 22], [28, 34], [24, 70], [34, 84], [32, 100], [14, 112], [6, 150], [0, 152]]);

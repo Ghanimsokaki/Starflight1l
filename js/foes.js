@@ -65,6 +65,23 @@ const MAKE = {
     for (let i = 0; i < 4; i++) rock.push(limb([V(-44 + i * 18, -4, 0), V(-34 + i * 18, -16, 0), V(-18 + i * 18, -20, 0)], 3.4, 1.8));
     return build({ rock, plate, ember: [orb(8, 26, -6, 0, 1.5), orb(6.5, 0, -7, 0, 1.4), orb(5, -24, -7), orb(5.5, -64)] }, 0.06);
   },
+  // A bell of ribs that rings out splinters.
+  censer() {
+    const rock = [limb([V(-70, 0, 0), V(-46, 0, 0), V(-20, 0, 0)], 12, 12, 'leaf', 7)], plate = [], ember = [orb(15, 14), orb(6, -66)];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; rock.push(turn(limb([V(-34, 6, 0), V(-20, 30, 0), V(18, 40, 0), V(58, 50, 0)], 6.5, 3.4), 'X', a)); plate.push(turn(limb([V(50, 48, 0), V(42, 40, 12), V(46, 34, 26)], 3, 1.6, 'leaf'), 'X', a)); ember.push(turn(orb(2.6, 58, 50, 0), 'X', a)); }
+    for (let i = 0; i < 4; i++) plate.push(turn(limb([V(-40, 8, 0), V(-60, 26, 0), V(-88, 32, 0)], 4, 2), 'X', i * Math.PI / 2 + 0.4)); return build({ rock, plate, ember }, 0.07);
+  },
+  // All fist: a wedge of stone with the fire pushed behind it.
+  maul() {
+    const rock = [limb([V(46, 0, 0), V(34, 0, 0), V(8, 0, 0), V(-24, 0, 0)], 22, 17, 'claw', 7, 12), limb([V(-34, 0, 0), V(-10, 0, 0), V(20, 0, 0)], 13, 11, 'leaf', 7)], plate = [], ember = [orb(8, -26), orb(4, -20, 0, 14), orb(4, -20, 0, -14)];
+    for (let i = 0; i < 6; i++) plate.push(turn(limb([V(6, 14, 0), V(34, 19, 0), V(62, 8, 0)], 4.4, 2.6), 'X', i * Math.PI / 3 + 0.3)); for (const s of [1, -1]) rock.push(limb([V(-6, 2, 12 * s), V(-20, 6, 28 * s), V(-46, 4, 34 * s)], 6, 2.4)); return build({ rock, plate, ember }, 0.1);
+  },
+  // Twin horns and a broken halo: it sings the others whole.
+  cantor() {
+    const rock = [], plate = [], ember = [orb(8, 0, 4, 0), orb(3.4, 0, 58, 0), orb(3.4, 0, -46, 0)];
+    for (const s of [1, -1]) { rock.push(limb([V(-10, 0, 5 * s), V(-22, 26, 17 * s), V(-4, 50, 13 * s), V(18, 66, 3 * s)], 6, 4)); rock.push(limb([V(-10, 0, 5 * s), V(-20, -20, 14 * s), V(-2, -40, 10 * s), V(14, -52, 2 * s)], 5, 3.4)); }
+    rock.push(limb([V(-44, 0, 0), V(-20, 2, 0), V(14, 2, 0)], 8, 7, 'leaf', 6)); for (let i = 0; i < 7; i++) { const a = i * 0.9; plate.push(limb([V(-16, Math.sin(a) * 34, Math.cos(a) * 34), V(-18, Math.sin(a + 0.32) * 38, Math.cos(a + 0.32) * 38), V(-16, Math.sin(a + 0.64) * 34, Math.cos(a + 0.64) * 34)], 3, 1.6, 'leaf')); } return build({ rock, plate, ember }, 0.09);
+  },
   spire() {
     const rock = [limb([V(0, -120, 0), V(3, -40, 0), V(-2, 40, 0), V(0, 130, 0)], 15, 15, 'leaf', 6, 20)], plate = [];
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; rock.push(turn(limb([V(6, -20, 0), V(40, -34, 0), V(56, 0, 0), V(34, 46, 0)], 8, 4), 'Y', a)); plate.push(turn(limb([V(6, 40, 0), V(26, 60, 0), V(28, 98, 0)], 5, 2.4), 'Y', a + 0.6)); }
