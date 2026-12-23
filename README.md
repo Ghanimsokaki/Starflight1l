@@ -14,8 +14,14 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
+**Controls set themselves.** Touch, keyboard and mouse, or a gamepad: the game follows whatever you last used. Auto helm flies the ship until you steer, and takes over again when you let go. Press T to switch it off.
+
+**Open voyage** has eight star systems. Open the star chart (J) and warp between them.
+
 | Key | Action |
 | --- | --- |
+| T | Auto helm on/off |
+| J | Star chart and warp |
 | W A S D or arrows | Steer |
 | Q / E | Throttle down / up |
 | R | Cruise speed (guns offline) |
@@ -27,16 +33,18 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 | G, drag, wheel | Camera mode, look, zoom |
 | M, Esc | Mute, pause |
 
-On a phone or tablet, touch controls appear by themselves.
-
 **How to win:** turn side-on so all lances bear, wear down one shield facing, then put a Nova through the gap.
 
 ## Files
 
 - `js/data.js`: every ship, weapon, ability, upgrade and mission. Change balance or add missions here.
-- `js/foes.js`: the enemy ships, haulers and station, built in code
+- `js/foes.js`: the enemy ships, built in code
+- `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
+- `js/materials.js`: procedural hull plating, wear and windows
+- `js/warp.js`: the warp corridor
 - `js/sim.js`: flight, weapons, shields, AI and the mission runner
 - `js/fx.js`, `js/world.js`, `js/audio.js`: effects, space backdrops, synthesised sound
 - `js/hud.js`, `js/main.js`: interface, input, camera, hangar
-- `assets/ships/`: the six fleet models
+- `assets/ships/`: the six fleet models, after `tools/polish.py`
+- `tools/polish.py`: adds surface detail and baked shading to a ship model
 - `vendor/three/`: three.js r170 (MIT licence)

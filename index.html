@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Heliopause</title>
-<meta name="claude:search" content="Heliopause is a 3D starship combat game played in the browser. Pick one of six capital ships, manage power and four shield facings, fire broadsides and torpedoes, and fight a basalt-and-ember enemy fleet through five missions and an endless mode. Also described as a space ship game, tactical space shooter or starship bridge game.">
+<meta name="claude:search" content="Heliopause is a 3D starship combat game played in the browser. Pick one of six capital ships, manage power and four shield facings, fire broadsides and torpedoes, and fight a basalt-and-ember enemy fleet through five missions, an endless mode and an open voyage with warp travel between eight star systems. Controls adapt to keyboard, touch or gamepad. Also described as a space ship game, tactical space shooter or starship bridge game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -32,10 +32,11 @@
   <div id="throttle" role="slider" aria-label="Throttle" tabindex="-1"><i></i><span id="spd"></span></div>
   <canvas id="radar" width="300" height="300" aria-label="Radar"></canvas>
   <div id="stick"><i></i></div>
-  <div id="tbtn"><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
+  <div id="tbtn"><button id="bhelm" aria-pressed="true">Auto helm</button><button id="bwarp">Warp</button><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
   <div id="top"><button id="bcam">Camera: target</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
 </div>
 
+<dialog id="chart" aria-label="Star chart"><h2>Star chart</h2><div class="map"></div><div id="cinfo"><div><b></b><p></p></div><button id="cgo">Warp</button><button id="cclose">Close</button></div></dialog>
 <dialog id="dlg"><h2></h2><div class="body"></div><div class="row"></div></dialog>
 <script type="module" src="js/main.js"></script>
 </body></html>

@@ -16,8 +16,9 @@ export class HUD {
     const mk = (name, icon, key, tip, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.dataset.tip = tip; b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${icon}"/></svg><span>${name}</span><div class="cd"></div><div class="n"></div><kbd>${key}</kbd>`; b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); box.append(b); return { b, cd: b.querySelector('.cd'), n: b.querySelector('.n'), base: cls }; };
     this.nova = mk('Nova', NOVA_ICON, 'Space', 'Torpedo. Best where a shield is down', 'nova', () => g.playerNova());
     g.slots.forEach((id, i) => { const d = ABILITIES[id] || SIGNATURES[id]; this.btn.push(mk(d.name, d.icon || SIG_ICON, i + 1, d.tip, ABILITIES[id] ? '' : 'sig', () => g.use(i))); });
-    $('comms').className = ''; $('warn').className = '';
+    $('comms').className = ''; $('warn').className = ''; this.labels(this.mode);
   }
+  labels(mode) { this.mode = mode; if (!this.btn) return; const pad = mode === 'pad'; const set = (o, t) => o.b.querySelector('kbd').textContent = t; set(this.nova, pad ? 'A' : 'Space'); this.btn.forEach((o, i) => set(o, pad ? ['X', 'Y', 'B', '↑', '→', '↓', '←'][i] : i + 1)); }
   spawn(s) { if (s.isPlayer || this.marks.has(s)) return; const d = document.createElement('div'); d.innerHTML = '<span></span><div class="b"><i></i></div>'; d.style.display = 'none'; $('marks').append(d); this.marks.set(s, { d, t: d.firstChild, i: d.querySelector('i') }); }
   gone(s) { this.marks.get(s)?.d.remove(); this.marks.delete(s); }
   say(who, text) { const c = $('comms'); c.firstElementChild.textContent = who; c.lastElementChild.textContent = text; c.className = 'on' + (who.includes('Tithe') ? ' foe' : ''); this.ct = 4 + text.length * 0.055; }
@@ -50,9 +51,9 @@ export class HUD {
   markers(p, t, cam, W, H) {
     for (const [s, m] of this.marks) {
       v.copy(s.pos); const sel = s === t || s === this.g.marker, d = p.pos.distanceTo(s.pos); v.project(cam); const front = v.z < 1, on = front && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95;
-      if (!on) { if (!sel) { set(m.d, 'display', 'none'); continue; } let x = v.x, y = -v.y; if (!front) { x = -x; y = -y; } const a = Math.atan2(y * H, x * W), k = Math.min(W * 0.42 / Math.abs(Math.cos(a) || 1e-6), H * 0.33 / Math.abs(Math.sin(a) || 1e-6)); set(m.d, 'display', 'block'); set(m.d, 'cls', 'edge'); m.d.style.setProperty('--a', a + 'rad'); m.d.style.transform = `translate(${W / 2 + Math.cos(a) * k}px,${H * 0.47 + Math.sin(a) * k}px)`; continue; }
-      if (s.type === 'dart') { set(m.d, 'display', 'none'); continue; }
-      const px = s.r / Math.max(1, cam.position.distanceTo(s.pos)) * H * 0.95; set(m.d, 'display', 'block'); set(m.d, 'cls', sel ? 'sel' : s.side); if (sel) m.d.style.setProperty('--w', Math.max(34, Math.min(H * 0.6, px * 2)) + 'px');
+      if (!on) { if (!sel) { set(m.d, 'display', 'none'); continue; } let x = v.x, y = -v.y; if (!front) { x = -x; y = -y; } const a = Math.atan2(y * H, x * W), k = Math.min(W * 0.42 / Math.abs(Math.cos(a) || 1e-6), H * 0.33 / Math.abs(Math.sin(a) || 1e-6)); set(m.d, 'display', 'block'); set(m.d, 'cls', s.side === 'foe' ? 'edge' : 'edge goal'); m.d.style.setProperty('--a', a + 'rad'); m.d.style.transform = `translate(${W / 2 + Math.cos(a) * k}px,${H * 0.47 + Math.sin(a) * k}px)`; continue; }
+      if (s.type === 'dart' || (s.def.inert && !sel)) { set(m.d, 'display', 'none'); continue; }
+      const px = s.r / Math.max(1, cam.position.distanceTo(s.pos)) * H * 0.95; set(m.d, 'display', 'block'); set(m.d, 'cls', sel ? (s.side === 'foe' ? 'sel' : 'sel goal') : s.side); if (sel) m.d.style.setProperty('--w', Math.max(34, Math.min(H * 0.6, px * 2)) + 'px');
       set(m.t, 'text', s.side === 'ally' ? s.name || s.def.name : ''); set(m.i, 'width', (s.hull / s.hullMax * 100).toFixed(0) + '%'); m.d.style.transform = `translate(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * H - (sel ? 0 : Math.min(px, 160) * 0.5)).toFixed(1)}px)`;
     }
   }
@@ -61,7 +62,7 @@ export class HUD {
     c.fillStyle = '#4b9bff22'; c.beginPath(); c.moveTo(m, m); c.arc(m, m, 146, -Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8); c.fill();
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), dot = (q, col, r) => { const x = q.x - p.pos.x, z = q.z - p.pos.z, f = x * cy - z * sy, s = x * sy + z * cy, d = Math.hypot(f, s), k = Math.min(1, d / 1900) * 142 / (d || 1); c.fillStyle = col; c.beginPath(); c.arc(m + s * k, m - f * k, r, 0, 7); c.fill(); };
     for (const r of this.g.world.rocks) if (r.r > 25 && Math.hypot(r.p.x - p.pos.x, r.p.z - p.pos.z) < 1850) dot(r.p, '#8a7a6e66', 3);
-    for (const s of this.g.ships) if (!s.dead && !s.isPlayer) dot(s.pos, s.side === 'foe' ? '#ff6a33' : '#4b9bff', s === t ? 9 : s.r > 60 ? 7 : 5); for (const q of this.g.shots) if (q.kind === 'nova' && q.src.side === 'foe') dot(q.p, '#ffc65c', 3);
+    for (const s of this.g.ships) if (!s.dead && !s.isPlayer) dot(s.pos, s === this.g.marker ? '#ffc65c' : s.def.style === 'static' && s.side === 'ally' ? '#f4ecdb' : s.side === 'foe' ? '#ff6a33' : '#4b9bff', s === t ? 9 : s.r > 60 ? 7 : 5); for (const q of this.g.shots) if (q.kind === 'nova' && q.src.side === 'foe') dot(q.p, '#ffc65c', 3);
     c.fillStyle = '#f4ecdb'; c.beginPath(); c.moveTo(m, m - 11); c.lineTo(m + 7, m + 8); c.lineTo(m - 7, m + 8); c.fill();
   }
 }

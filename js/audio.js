@@ -29,6 +29,11 @@ export const audio = {
     else if (k === 'ability') { this.tone(330, 660, 0.35, 0.14, 'triangle', 1); this.tone(495, 990, 0.45, 0.09, 'sine', 1, 0.06); }
     else if (k === 'charge') { this.tone(60, 480, 2.4, 0.2 * v, 'sawtooth', 1); }
     else if (k === 'mega') { this.tone(110, 90, 3, 0.28 * v, 'sawtooth', 1); this.hiss(2600, 700, 3, 0.3 * v, 2, 1, 'bandpass'); }
+    else if (k === 'spool') { this.tone(48, 620, 2.7, 0.2, 'sawtooth', 1); this.tone(96, 1240, 2.7, 0.07, 'triangle', 1); this.hiss(200, 5000, 2.7, 0.12, 2, 1, 'bandpass'); }
+    else if (k === 'leap') { this.hiss(6000, 60, 1.6, 0.8, 0.8, 1); this.tone(900, 28, 1.3, 0.45); this.tone(62, 24, 2, 0.6); }
+    else if (k === 'tube') { this.hiss(700, 900, 3.4, 0.22, 1.5, 0, 'bandpass'); this.tone(82, 98, 3.4, 0.16, 'sawtooth', 1); }
+    else if (k === 'arrive') { this.hiss(3000, 90, 1.3, 0.6, 0.8, 1); this.tone(300, 40, 1, 0.5); }
+    else if (k === 'scan') this.tone(1200, 1500, 0.12, 0.05, 'sine', 1);
     else if (k === 'click') this.tone(760, 620, 0.06, 0.07, 'triangle');
     else if (k === 'comms') { this.tone(980, 980, 0.05, 0.05); this.tone(1310, 1310, 0.07, 0.05, 'sine', 0, 0.07); }
     else if (k === 'win') [262, 330, 392, 523].forEach((f, i) => this.tone(f, f, 1.6, 0.12, 'triangle', 1, i * 0.16));
