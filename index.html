@@ -14,11 +14,13 @@
 <main id="hangar" hidden>
   <header><h1>Heliopause</h1><p>The Ember Tithe are stealing stars. Take a ship and stop them.</p></header>
   <section id="missions" aria-label="Missions"></section>
-  <aside id="dossier"><p id="rank"></p><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p>
+  <aside id="dossier"><p id="rank"></p><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p><div id="shipbtns"><button id="bedit">Edit design</button><button id="bpaint">Paint</button></div>
     <h3>Refit <span id="purse"></span></h3><div id="refit"></div></aside>
   <footer><div id="fleet" role="group" aria-label="Choose a ship"></div>
     <div id="go"><div id="diff" role="group" aria-label="Difficulty"></div><button id="launch">Launch</button><button id="gfx"></button></div></footer>
 </main>
+
+<section id="studio" hidden aria-label="Studio"><header><h2 id="stitle"></h2><input id="sname2" maxlength="22" aria-label="Ship name" autocomplete="off" spellcheck="false"><button id="sdone">Done</button></header><div id="stabs"></div><div id="sbody"></div><div id="smore"></div></section>
 
 <div id="hud" hidden>
   <div id="marks"></div><div id="nums"></div><div id="hurt"></div>

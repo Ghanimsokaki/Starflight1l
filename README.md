@@ -20,6 +20,12 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, and so on.
 
+**Paint shop.** Press Paint on any ship to pick a texture (the original look, 18 patterns, or a picture of your own), your own colours, light colour and finish.
+
+**Shipyard.** Press Build a ship to design your own from hulls, wings, engines, noses, bridges and fittings. Choose its guns, gun power, special ability and strengths, then fly it. Share codes let friends load your design.
+
+Paint, pictures and designs are kept in the browser on your device.
+
 **Graphics** are chosen for your device, from light to high. Change them under the launch button.
 
 | Key | Action |
@@ -48,6 +54,8 @@ Every ship has its own colours, surface pattern, gun power and special ability. 
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
 - `js/ships.js`: the six newer fleet ships, scavengers and civilian traffic
 - `js/liveries.js`: each ship's paint, pattern, glow and gun power
+- `js/builder.js`: shipyard parts and the code that turns a design into a ship
+- `js/skins.js`, `js/studio.js`: materials for a paint job, and the studio screen
 - `js/gfx.js`: picks the graphics level
 - `js/materials.js`: procedural hull plating, wear and windows
 - `js/warp.js`: the warp corridor

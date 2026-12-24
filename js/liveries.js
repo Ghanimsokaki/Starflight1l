@@ -27,12 +27,34 @@ export const LIVERY = {
   daybreak: { A: 0xf5e8d6, B: 0xdb7f6c, C: 0xffd070, glow: 0xff9c84, metal: 0.6, rough: 0.28, power: ['Shatter', '60% more damage to shields', 'shatter'],
     pattern: 'float l=sin(p.x*.42)*sin((p.z+p.y)*.42);m=smoothstep(-20.,46.,p.x+n3(p*.1)*22.);t=edge(.085-abs(l))*.85;' },                                                             // sunrise with gold filigree
 };
-const v3 = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+const NAMES = { antisolar: 'Sunburst', scout: 'Chevrons', frigate: 'Flames', cruiser: 'Frost rings', carrier: 'Scales', battleship: 'Slashes', zenith: 'Racing stripe', equinox: 'Night and day', solstice: 'Patina', analemma: 'Mother of pearl', umbra: 'Night sky', daybreak: 'Filigree' };
+// Every texture the paint shop offers: [label, pattern code].
+export const PATTERNS = { original: ['Original', null], plain: ['Plain', ''], ...Object.fromEntries(Object.keys(NAMES).map(k => [k, [NAMES[k], LIVERY[k].pattern]])),
+  camo: ['Camouflage', 'float f=n3(p*.13)*.65+n3(p*.31+9.)*.35;m=smoothstep(.49,.5,f);t=smoothstep(.6,.61,n3(p*.16+31.)*.7+n3(p*.4)*.3);'],
+  tiger: ['Tiger', 'float w=n3(p*.14)*3.+abs(p.z)*.1;float f=sin(p.x*.5+w*2.)-.35-.3*n3(p*.5);m=edge(f*.6);'],
+  checks: ['Checkers', 'vec2 q=floor(p.xz*.22);m=mod(q.x+q.y+floor(p.y*.22),2.);t=edge(.035-min(abs(fract(p.x*.22+.5)-.5),abs(fract(p.z*.22+.5)-.5)));'],
+  circuit: ['Circuit', 'vec2 q=p.xz*.34,i=floor(q),f=fract(q)-.5;float r=h3(vec3(i,5.)),a=r<.33?abs(f.x):r<.66?abs(f.y):min(abs(f.x),abs(f.y));m=edge(.07-a);t=step(.72,h3(vec3(i,8.)))*edge(.2-length(f));'],
+  waves: ['Waves', 'float v=p.z*.16+sin(p.x*.14)*1.3+p.y*.1;m=edge(fract(v)-.5);t=edge(.06-abs(fract(v)-.5));'],
+  stars: ['Starfield', 'vec2 q=p.xz*.4,i=floor(q),f=fract(q)-.5;float r=h3(vec3(i,3.)),a=atan(f.y,f.x),d=length(f);m=smoothstep(.4,.75,n3(p*.1));t=step(.7,r)*edge(.12+.13*cos(a*5.)-d);'],
+  picture: ['My picture', null] };
+export const FINISHES = { own: ['Standard'], matte: ['Matte', 0.05, 0.8, 0], satin: ['Satin', 0.4, 0.42, 0], metal: ['Chrome', 0.95, 0.16, 0], pearl: ['Pearl', 0.5, 0.18, 1] };
+const hex = n => '#' + n.toString(16).padStart(6, '0'), isHex = v => /^#[0-9a-f]{6}$/i.test(v);
+// The captain's own choices, by ship. Anything missing or damaged falls back to the ship's standard paint.
+export const styles = {};
+export const stockStyle = id => { const L = LIVERY[id] || LIVERY.scout; return { pat: L.pat || id, A: hex(L.A), B: hex(L.B), C: hex(L.C), glow: hex(L.glow), fin: 'own', k: 1 }; };
+export function cleanStyle(v, id) { const o = stockStyle(id), s = v && typeof v === 'object' ? v : {}; for (const k of ['A', 'B', 'C', 'glow']) if (isHex(s[k])) o[k] = s[k]; if (Object.hasOwn(PATTERNS, s.pat)) o.pat = s.pat; if (Object.hasOwn(FINISHES, s.fin)) o.fin = s.fin; if (s.k >= 0.4 && s.k <= 3) o.k = +s.k; return o; }
+export const styleOf = id => styles[id] ||= stockStyle(id);
+export const glowOf = id => LIVERY[id] ? parseInt(styleOf(id).glow.slice(1), 16) : 0;
 // norm lifts each source surface to the same mid-tone, so its own plating, dirt and shading survive under the new paint.
-export const paintCode = (L, norm, swap) => `
-  {vec3 p=vObj;float m=0.,t=0.;${L.pattern}
-  float lm=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*${norm.toFixed(3)},0.,1.7);vec3 lc=mix(mix(${v3(swap ? L.B : L.A)},${v3(swap ? L.A : L.B)},clamp(m,0.,1.)),${v3(L.C)},clamp(t,0.,1.));diffuseColor.rgb=lc*lm;}`;
-export const sheenCode = L => L.sheen ? `{float sf=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);totalEmissiveRadiance+=(.5+.5*cos(6.283*(sf*1.3+vObj.x*.012+vec3(0.,.33,.67))))*sf*${(0.35 * L.sheen).toFixed(2)};}` : '';
+export function paintCode(pat, norm, swap) {
+  const lm = `float lm=clamp(dot(diffuseColor.rgb,vec3(.3,.59,.11))*${norm.toFixed(3)},0.,1.7);`;
+  if (pat === 'original') return '';
+  if (pat === 'picture') return `{${lm}vec3 an=abs(vObjN);vec2 iu=an.y>.45?vec2(vObj.x,vObj.z)*vec2(1.,-1.):vec2(vObj.x,vObj.y)*vec2(vObjN.z<0.?-1.:1.,1.);iu=iu*pK/pL+.5;diffuseColor.rgb=texture2D(pI,iu).rgb*lm;}`;
+  return `
+  {vec3 p=vObj*pK;float m=0.,t=0.;${PATTERNS[pat][1]}
+  ${lm}diffuseColor.rgb=mix(mix(${swap ? 'pB,pA' : 'pA,pB'},clamp(m,0.,1.)),pC,clamp(t,0.,1.))*lm;}`;
+}
+export const sheenCode = n => n ? `{float sf=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.);totalEmissiveRadiance+=(.5+.5*cos(6.283*(sf*1.3+vObj.x*.012+vec3(0.,.33,.67))))*sf*${(0.35 * n).toFixed(2)};}` : '';
 
 // Each Tithe ship burns its own colour: [deep, bright, stone].
 export const EMBERS = {

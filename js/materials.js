@@ -7,7 +7,7 @@ export const gfx = { tier: 2 };
 export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 export const shader = p => new THREE.ShaderMaterial({ ...p, fragmentShader: p.fragmentShader.replace(/}\s*$/, OUT) });
 // Light graphics: plain shading, plus a paint pattern when there is one.
-export const dress = (mat, code, sheen = '') => { mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;' + NOISE + '\nfloat edge(float v){float w=fwidth(v)*.8+1e-4;return smoothstep(-w,w,v);}').replace('#include <color_fragment>', '#include <color_fragment>\n' + code).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + sheen); }; mat.customProgramCacheKey = () => code + sheen; return mat; };
+export const dress = (mat, code, sheen = '', uni = {}) => { mat.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;vObjN=normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;' + PAINT_UNI + NOISE + '\nfloat edge(float v){float w=fwidth(v)*.8+1e-4;return smoothstep(-w,w,v);}').replace('#include <color_fragment>', '#include <color_fragment>\n' + code).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + sheen); }; mat.customProgramCacheKey = () => code + sheen; return mat; };
 const lambert = ({ roughness, metalness, envMapIntensity, ...p }) => new THREE.MeshLambertMaterial(p);
 export const NOISE = `
 float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -19,12 +19,14 @@ vec3 relief(vec3 sp,vec3 n,float h,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp),r1=cro
 float edge(float v){float w=fwidth(v)*.8+1e-4;return smoothstep(-w,w,v);}
 float seam(vec2 g,vec2 c,float w,float fw){vec2 d=(.5-abs(fract(g)-.5))*c;return (1.-smoothstep(w,w+fw*1.5,min(d.x,d.y)))*clamp(1.4-fw*5./min(c.x,c.y),0.,1.);}`;
 // surf runs before lighting (may change diffuseColor, roughnessFactor, H); glow runs after (may add to totalEmissiveRadiance).
-export function patch(mat, surf, glow = '') {
+// Colours, scale and picture of a paint job. Uniforms, so they change instantly.
+const PAINT_UNI = 'uniform vec3 pA,pB,pC;uniform float pK,pL;uniform sampler2D pI;\n';
+export function patch(mat, surf, glow = '', uni = {}) {
   if (gfx.tier === 1) surf = surf.replace(/H=[^;]*;/g, '');
   mat.onBeforeCompile = s => {
-    s.uniforms.uT = clock;
+    s.uniforms.uT = clock; Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;vObjN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;uniform float uT;' + LIB)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;uniform float uT;' + PAINT_UNI + LIB)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat H=0.;' + surf)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (gfx.tier < 2 ? '' : '\nnormal=relief(-vViewPosition,normal,H,faceDirection);'))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + glow);
@@ -33,8 +35,8 @@ export function patch(mat, surf, glow = '') {
 }
 const f = x => x.toFixed(3);
 // cell: plate size. tone: how much plates differ. win: share of lit windows. paint: colour of the odd painted plate.
-export function plated(params, { cell = 3, tone = 0.35, win = 0, paint = null, wear = 1, depth = 0.05, paintOver = '', sheen = '' } = {}) {
-  if (!gfx.tier) return paintOver ? dress(lambert(params), paintOver, sheen) : lambert(params);
+export function plated(params, { cell = 3, tone = 0.35, win = 0, paint = null, wear = 1, depth = 0.05, paintOver = '', sheen = '', uni = {} } = {}) {
+  if (!gfx.tier) return paintOver ? dress(lambert(params), paintOver, sheen, uni) : lambert(params);
   return patch(new THREE.MeshStandardMaterial(params), `
   vec3 aw=abs(vObjN);vec2 pu=aw.y>.6?vObj.xz:(aw.x>aw.z?vObj.zy:vObj.xy);float fw=max(length(dFdx(pu)),length(dFdy(pu)));
   vec2 c0=vec2(${f(cell * 3.2)},${f(cell * 2.5)}),lo=floor(pu/c0)*c0,sz=c0;float seed=h3(vec3(floor(pu/c0),${f(cell)}));
@@ -50,12 +52,12 @@ export function plated(params, { cell = 3, tone = 0.35, win = 0, paint = null, w
   diffuseColor.rgb*=1.+(r1-.5)*${f(tone)};diffuseColor.rgb*=mix(1.,.62+.6*dirt,${f(0.75 * wear)});diffuseColor.rgb*=1.-.5*s1-.4*s2;
   roughnessFactor=clamp(roughnessFactor*(.72+.5*r1)+(dirt-.45)*.35+scuff*.25*near,.16,1.);${paintOver}`, sheen + (win ? `
   {vec2 k=pu*vec2(.95,1.25);vec2 b=fract(k)-.5;float band=step(.6,h3(vec3(floor(k.y),floor(pu.x*.04),7.)));float on=step(${f(1 - win)},h3(vec3(floor(k),4.)))*band;float wf=clamp(1.5-fw*2.2,0.,1.);
-  float px=smoothstep(.34,.26,abs(b.x))*smoothstep(.24,.16,abs(b.y));totalEmissiveRadiance+=mix(vec3(1.,.74,.42),vec3(.7,.86,1.),step(.7,h3(vec3(floor(k),9.))))*on*step(aw.y,.75)*mix(.08,px,wf)*2.4;}` : ''));
+  float px=smoothstep(.34,.26,abs(b.x))*smoothstep(.24,.16,abs(b.y));totalEmissiveRadiance+=mix(vec3(1.,.74,.42),vec3(.7,.86,1.),step(.7,h3(vec3(floor(k),9.))))*on*step(aw.y,.75)*mix(.08,px,wf)*2.4;}` : ''), uni);
 }
 // Adds fine relief and wear on top of a material that came with its own texture.
-export function weather(m, cell = 3.4, paintOver = '', sheen = '') {
+export function weather(m, cell = 3.4, paintOver = '', sheen = '', uni = {}) {
   if (!gfx.tier) return m;
-  const n = plated({}, { cell, tone: 0.1, depth: 0.035, paintOver, sheen }); m.onBeforeCompile = n.onBeforeCompile; m.customProgramCacheKey = n.customProgramCacheKey; m.needsUpdate = true; return m;
+  const n = plated({}, { cell, tone: 0.1, depth: 0.035, paintOver, sheen, uni }); m.onBeforeCompile = n.onBeforeCompile; m.customProgramCacheKey = n.customProgramCacheKey; m.needsUpdate = true; return m;
 }
 // Dark stone with glowing fissures, lit from within by the star at its heart.
 const glowOnly = (c, glow) => { const m = new THREE.MeshLambertMaterial({ color: c }); m.onBeforeCompile = s => { s.uniforms.uT = clock; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;uniform float uT;' + NOISE).replace('#include <emissivemap_fragment>', glow); }; m.customProgramCacheKey = () => glow; return m; };

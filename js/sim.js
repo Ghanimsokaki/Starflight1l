@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FLEET, FOES, NEUTRAL, ABILITIES, SIGNATURES, DIFFS, SYSTEMS, deepAt } from './data.js';
 import { shieldMesh, plume, glare } from './fx.js';
 import { audio } from './audio.js';
-import { LIVERY, EMBERS } from './liveries.js';
+import { LIVERY, EMBERS, glowOf } from './liveries.js';
 const SCAN = ['anomaly', 'wreck', 'cache', 'array', 'relay'];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const BLUE = new THREE.Color(0.25, 0.62, 1), EMBER = new THREE.Color(1, 0.3, 0.08), NOVA = new THREE.Color(0.75, 0.88, 1), TEAL = new THREE.Color(0.3, 1, 0.85), GOLD = new THREE.Color(1, 0.75, 0.3), ACID = new THREE.Color(0.4, 1, 0.35);
@@ -19,7 +19,7 @@ export class Ship {
     this.mod = { dmg: k * (boss ? 1.75 : 1), hull: hk, shield: hk, speed: 1, cd: 1 };
     this.power = { guns: 50, shields: 50, engines: 50, crew: 50 }; this.focus = 'even';
     this.obj = new THREE.Group(); this.obj.add(model.obj); this.ext = model.ext; this.r = Math.max(model.ext.x, model.ext.z); this.drives = model.drives;
-    const hex = LIVERY[type]?.glow || (def.scav ? 0x7dff5a : EMBERS[type]?.[0]) || 0x4a9cff; this.tint = new THREE.Color(hex); this.power1 = LIVERY[type]?.power[2]; this.shell = shieldMesh(model.ext, hex); this.obj.add(this.shell); this.wounds = []; this.trails = []; this.plumes = []; this.spins = []; model.obj.traverse(o => { if (o.userData.spin) this.spins.push(o); });
+    const hex = glowOf(type) || (def.scav ? 0x7dff5a : EMBERS[type]?.[0]) || 0x4a9cff; this.tint = new THREE.Color(hex); this.power1 = LIVERY[type]?.power[2]; this.shell = shieldMesh(model.ext, hex); this.obj.add(this.shell); this.wounds = []; this.trails = []; this.plumes = []; this.spins = []; model.obj.traverse(o => { if (o.userData.spin) this.spins.push(o); });
     if (def.speed) for (const d of this.drives) { const r = Math.min(d.r || this.ext.y * 0.3, 7), p = plume(r, hex); p.position.copy(d); this.obj.add(p); this.plumes.push(p); this.trails.push(game.fx.trail(r * 0.75, this.tint)); }
     game.scene.add(this.obj); this.reset(); this.sync(0);
   }

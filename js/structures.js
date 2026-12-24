@@ -28,7 +28,7 @@ const RECIPES = {
     fragmentShader: NOISE + 'varying vec3 p;uniform float t;void main(){float r=length(p.yz)/92.;float n=n3(vec3(p.yz*.022,t*.3))*.7+n3(vec3(p.yz*.06,t*.6))*.3;float w=pow(n,2.)*smoothstep(1.,.55,r);gl_FragColor=vec4(mix(vec3(.1,.3,1.),vec3(.7,.95,1.),n)*(.3+w*1.5),w*.9);}'.replace('void main', 'vec2 C2(float a){return vec2(cos(a),sin(a));}void main') }),
 };
 // Made on first use, so nothing is compiled for a structure the player never meets.
-const made = {}, M = new Proxy(made, { get: (t, k) => t[k] ||= RECIPES[k]() });
+const made = {}; export const M = new Proxy(made, { get: (t, k) => t[k] ||= RECIPES[k]() });
 export class Kit {
   constructor() { this.parts = {}; this.subs = []; }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); (this.parts[mat] ||= []).push(g); return this; }

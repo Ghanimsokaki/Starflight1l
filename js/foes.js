@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EMBERS } from './liveries.js';
-import { gfx, rockMat, plateMat, emberMat, plated } from './materials.js';
+import { gfx, rockMat, plateMat, emberMat } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // A tapered, faceted limb along a curve. shape 'claw' is thick at the root; 'leaf' is thick in the middle.
@@ -114,6 +114,3 @@ const MAKE = {
 };
 const cache = {};
 export const foeModel = type => { hue = EMBERS[type]; return (cache[type] ||= MAKE[type]()).clone(); };
-
-// Ivory plating with lit windows, for hulls that arrive without a texture.
-export const plating = (paintOver = '', sheen = '', L = {}) => plated({ color: 0xc9ccd2, roughness: L.rough ?? 0.42, metalness: L.metal ?? 0.5, vertexColors: true }, { cell: 2.4, tone: 0.16, win: 0.5, depth: 0.05, paintOver, sheen });
