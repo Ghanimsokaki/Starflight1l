@@ -33,6 +33,8 @@ export const audio = {
     else if (k === 'leap') { this.hiss(6000, 60, 1.6, 0.8, 0.8, 1); this.tone(900, 28, 1.3, 0.45); this.tone(62, 24, 2, 0.6); }
     else if (k === 'tube') { this.hiss(700, 900, 3.4, 0.22, 1.5, 0, 'bandpass'); this.tone(82, 98, 3.4, 0.16, 'sawtooth', 1); }
     else if (k === 'arrive') { this.hiss(3000, 90, 1.3, 0.6, 0.8, 1); this.tone(300, 40, 1, 0.5); }
+    else if (k === 'step') { this.hiss(420, 120, 0.09, 0.09 * v, 1); this.tone(92, 60, 0.07, 0.05 * v); }
+    else if (k === 'door') { this.hiss(2600, 700, 0.32, 0.09, 1.5, 0, 'bandpass'); this.tone(180, 260, 0.2, 0.03, 'triangle'); }
     else if (k === 'scan') this.tone(1200, 1500, 0.12, 0.05, 'sine', 1);
     else if (k === 'click') this.tone(760, 620, 0.06, 0.07, 'triangle');
     else if (k === 'comms') { this.tone(980, 980, 0.05, 0.05); this.tone(1310, 1310, 0.07, 0.05, 'sine', 0, 0.07); }

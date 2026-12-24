@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Heliopause</title>
-<meta name="claude:search" content="Heliopause is a 3D starship combat game played in the browser. Fly one of twelve starships, manage power and four shield facings, fire broadsides and torpedoes, and roam an open world of twelve star systems, docking at stations, taking contracts, surveying planets and fighting a basalt-and-ember enemy fleet. Controls adapt to keyboard, touch or gamepad. Also described as a space ship game, tactical space shooter or starship bridge game.">
+<meta name="claude:search" content="Heliopause is a 3D starship combat game played in the browser. Fly one of twelve starships, manage power and four shield facings, fire broadsides and torpedoes, and roam an open world of twelve star systems, docking at stations, taking contracts, surveying planets, walking the decks of your own ship in first person and fighting a basalt-and-ember enemy fleet. Controls adapt to keyboard, touch or gamepad. Also described as a space ship game, tactical space shooter or starship bridge game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -35,7 +35,8 @@
   <canvas id="radar" width="300" height="300" aria-label="Radar"></canvas>
   <button id="prompt" hidden><kbd>F</kbd><span></span><i></i></button>
   <div id="stick"><i></i></div>
-  <div id="tbtn"><button id="bhelm" aria-pressed="true">Auto helm</button><button id="bwarp">Warp</button><button id="bcourse">Course<small>N</small></button><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
+  <div id="tbtn"><button id="bwalk">Walk ship<small>L</small></button><button id="bfoes">Call ships<small>K</small></button><button id="bhelm" aria-pressed="true">Auto helm</button><button id="bwarp">Warp</button><button id="bcourse">Course<small>N</small></button><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
+  <div id="walk" hidden><i id="dot"></i><div id="wtop"><b id="wroom"></b><span id="wstat"></span></div><canvas id="dmap" width="416" height="176" aria-label="Deck map"></canvas><button id="wsit">Back to the chair<small>L</small></button></div>
   <div id="top"><button id="bcam">Camera: target</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
 </div>
 
@@ -43,6 +44,7 @@
 <div id="busy" hidden><p></p><div class="bar"><i></i></div></div>
 <div id="lost" hidden><p>The graphics driver stopped. Your progress is saved.</p><button onclick="location.reload()">Restart in light mode</button></div>
 <dialog id="chart" aria-label="Star chart"><h2>Star chart</h2><div class="map"></div><div id="cinfo"><div><b></b><p></p></div><button id="cgo">Warp</button><button id="cclose">Close</button></div></dialog>
+<dialog id="summon" aria-label="Call in ships"><h2>Call in ships</h2><div id="stype"><button id="sfoe">Enemies</button><button id="sfri">Friends</button></div><div id="slist"></div><p id="snote"></p><div class="row"><button id="sgo">Call in</button><button id="sclear">Send all away</button><button id="sclose">Close</button></div></dialog>
 <dialog id="dlg"><h2></h2><div class="body"></div><div class="row"></div></dialog>
 <script type="module" src="js/main.js"></script>
 </body></html>

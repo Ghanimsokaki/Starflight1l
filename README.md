@@ -20,6 +20,10 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, and so on.
 
+**Walk your ship.** Press L to leave the captain's chair and explore in first person: bridge, cabin, garden, workshop, cargo hold and engine room. The crew flies and fights while you are away. Heavy hits break things inside; go and fix them.
+
+**Call in ships.** Press K to bring in any enemies you like, or friends to fly with you. Distress calls and wanted ships also turn up on their own.
+
 **Paint shop.** Press Paint on any ship to pick a texture (the original look, 18 patterns, or a picture of your own), your own colours, light colour and finish.
 
 **Shipyard.** Press Build a ship to design your own from hulls, wings, engines, noses, bridges and fittings. Choose its guns, gun power, special ability and strengths, then fly it. Share codes let friends load your design.
@@ -32,6 +36,8 @@ Paint, pictures and designs are kept in the browser on your device.
 | --- | --- |
 | T | Auto helm on/off |
 | F | Dock, scan, survey, enter or leave (whatever the prompt says) |
+| L | Leave the captain's chair, or sit back down |
+| K | Call in enemies or friends |
 | N | Set course for the next place |
 | J | Star chart and warp |
 | W A S D or arrows | Steer |
@@ -54,6 +60,7 @@ Paint, pictures and designs are kept in the browser on your device.
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
 - `js/ships.js`: the six newer fleet ships, scavengers and civilian traffic
 - `js/liveries.js`: each ship's paint, pattern, glow and gun power
+- `js/deck.js`: the inside of the ship, its crew and walking
 - `js/builder.js`: shipyard parts and the code that turns a design into a ship
 - `js/skins.js`, `js/studio.js`: materials for a paint job, and the studio screen
 - `js/gfx.js`: picks the graphics level
