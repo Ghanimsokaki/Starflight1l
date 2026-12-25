@@ -31,6 +31,19 @@ export const FLEET = {
     weapons: [cannon(29), cannon(29), cannon(29), nova(320, 6)], sig: 'blink', blurb: 'Steps out of space and back in behind them, with triple damage.' },
   daybreak: { name: 'Daybreak', cls: 'Dreadnought', hull: 2200, shield: 780, speed: 56, turn: 0.3, price: 1800, rank: 5,
     weapons: [lance(56), lance(56), lance(56), lance(56, 180), lance(56, 180), nova(340, 7)], sig: 'muster', blurb: 'A cathedral under sail. Calls two warships to its side.' },
+  // The Long Survey: ships built to go further than anyone has.
+  almanac: { name: 'Almanac', cls: 'Survey flagship', hull: 1850, shield: 720, speed: 74, turn: 0.4, price: 1500, rank: 4,
+    weapons: [lance(47), lance(47), lance(47, 180), lance(47, 180), nova(280)], sig: 'rewind', blurb: 'A tall ship for the long dark, with three glass masts. It remembers, and it can go back.' },
+  vesperine: { name: 'Vesperine', cls: 'Fast courier', hull: 700, shield: 380, speed: 134, turn: 1.05, price: 300, rank: 1,
+    weapons: [cannon(23), cannon(23), cannon(23), nova(200, 4.5)], sig: 'sling', blurb: 'A swallow with teeth. Nothing in the Reach is quicker.' },
+  cartographer: { name: 'Cartographer', cls: 'Deep surveyor', hull: 1150, shield: 640, speed: 82, turn: 0.52, price: 700, rank: 2,
+    weapons: [lance(41), lance(41), lance(41, 180), nova(240)], sig: 'starfall', blurb: 'An observatory with engines. It knows where the stars are and can drop a few.' },
+  nightingale: { name: 'Nightingale', cls: 'Hospital ship', hull: 1400, shield: 700, speed: 78, turn: 0.46, price: 650, rank: 2,
+    weapons: [lance(36), lance(36), lance(36, 180), nova(210)], sig: 'second', blurb: 'Five petals round a lit heart. Everyone near it gets a second wind.' },
+  halcyon: { name: 'Halcyon', cls: 'Long-gun frigate', hull: 980, shield: 460, speed: 102, turn: 0.74, price: 900, rank: 3,
+    weapons: [cannon(34), cannon(34), cannon(30), lance(36, 180), nova(270, 5.5)], sig: 'paper', blurb: 'Patient as a fisher bird. Sends out paper ships and waits for a bite.' },
+  bastion: { name: 'Bastion', cls: 'Siege carrier', hull: 2400, shield: 820, speed: 52, turn: 0.28, price: 2200, rank: 5,
+    weapons: [lance(52), lance(52), lance(52), lance(48, 180), cannon(40), nova(320, 7)], sig: 'bulwark', blurb: 'Three hulls behind one wall. Stand behind it and very little can happen to you.' },
 };
 
 export const FOES = {
@@ -55,6 +68,14 @@ export const FOES = {
     weapons: [{ ...lance(30), arc: Math.PI }, { ...lance(30, 0, 1.6), arc: Math.PI }, { ...nova(150, 8), arc: Math.PI }] },
 };
 export const NEUTRAL = {
+  lantern: { name: 'Great Lantern', cls: 'Deep-space lighthouse', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  dome: { name: 'Orchard Domes', cls: 'Farm station', hull: 5200, shield: 600, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(16, 0, 1.5), arc: Math.PI }] },
+  armillary: { name: 'Great Armillary', cls: 'Star observatory', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  foundry: { name: 'Foundry', cls: 'Asteroid shipworks', hull: 7000, shield: 500, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(22, 0, 1.5), arc: Math.PI }] },
+  loom: { name: 'Sun Loom', cls: 'Light-weaving works', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  fort: { name: 'Star Fort', cls: 'Frontier fortress', hull: 12000, shield: 1100, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(38, 0, 1.1), arc: Math.PI }, { ...lance(38, 0, 1.4), arc: Math.PI }, { ...nova(160, 8), arc: Math.PI }] },
+  race: { name: 'Race course', cls: 'Ring race', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
+  hoop: { name: 'Racing hoop', cls: 'Race marker', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
   post: { name: 'Trade post', cls: 'Trade post', hull: 4500, shield: 500, speed: 0, turn: 0, style: 'static', dock: true, weapons: [{ ...lance(18, 0, 1.4), arc: Math.PI }] },
   anomaly: { name: 'Anomaly', cls: 'Unexplained', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
   cache: { name: 'Drifting cache', cls: 'Lost cargo', hull: 9999, shield: 0, speed: 0, turn: 0, style: 'static', inert: true, weapons: [] },
@@ -83,6 +104,12 @@ export const ABILITIES = {
   snare: { name: 'Gravity snare', cd: 32, icon: 'M12 12m-2 0a2 2 0 104 0 2 2 0 10-4 0M12 5a7 7 0 017 7M12 19a7 7 0 01-7-7M12 1a11 11 0 0111 11M12 23A11 11 0 011 12', tip: 'Drags enemies together and crushes them' },
 };
 export const SIGNATURES = {
+  rewind: { name: 'Turn back', cd: 50, tip: 'Your hull and shields go back to how they were eight seconds ago' },
+  sling: { name: 'Slingshot', cd: 26, tip: 'Dash far ahead, striking everything you pass' },
+  starfall: { name: 'Starfall', cd: 44, tip: 'Fourteen falling stars burst around your target' },
+  second: { name: 'Second wind', cd: 52, tip: 'Heals you and your friends over time and recharges your other abilities' },
+  paper: { name: 'Paper fleet', cd: 40, tip: 'Three decoys draw every enemy away for 14 seconds' },
+  bulwark: { name: 'Bulwark', cd: 46, tip: 'You and nearby friends take 80% less damage for 7 seconds' },
   lock: { name: 'Kill lock', cd: 34, tip: 'Your target takes 60% more damage for 10 seconds' },
   tide: { name: 'Gravity tide', cd: 40, tip: 'Hurls every nearby enemy away' },
   storm: { name: 'Sunstorm', cd: 44, tip: 'Eighteen seeking bolts, shared between every enemy in range' },
@@ -213,20 +240,25 @@ const more = {
   tamarisk: { places: [['relay', [-2500, 140, 1500], 'South Lantern'], ['anomaly', [2500, 80, -2500], 'Mirage'], ['cache', [600, -240, -3200]]], patrols: [['rook', 1, 'magpie', 3], ['maul', 2]], worlds: ['Tamarisk', 'Green Door'], extra: ['courier', 'miner'] },
   orison: { places: [['wreck', [2700, 160, -2200], 'The Kneeling Ship'], ['anomaly', [-2700, -80, -1700], 'Last Prayer'], ['cache', [900, 260, 3300]]], patrols: [['censer', 1, 'cantor', 1, 'splinter', 2], ['scythe', 2], ['maul', 3, 'brand', 1]], worlds: ['Orison', 'Censure'] },
 };
-for (const q of SYSTEMS) Object.assign(q, more[q.id]);
+// Landmarks added by the Long Survey, and one racing course for every few systems.
+const marks = {
+  meridian: [['dome', [2300, 140, 2900], 'First Orchard'], ['race', [-900, 60, -2300], 'Meridian Mile']], marigold: [['dome', [-3200, 40, -1700], 'Marigold Domes'], ['loom', [2700, 200, 2500], 'Weaver\u2019s Rest']], pale: [['armillary', [-600, 120, -3300], 'Pale Armillary'], ['race', [2600, -60, 1900], 'The Ice Run']], cinder: [['foundry', [-1200, -80, -2700], 'Cinder Foundry'], ['fort', [2900, 60, 1700], 'Fort Ember']], saffron: [['loom', [400, 160, -3300], 'Saffron Loom'], ['race', [-900, 40, 2900], 'Dune Dash']], hollow: [['lantern', [2300, 60, 2500], 'The Mourning Light']], dark: [['lantern', [-900, 0, -2600], 'Last Lantern'], ['fort', [2700, -40, -1500], 'Fort Vigil']], vesper: [['dome', [3100, 80, 1300], 'Violet Orchard'], ['armillary', [-600, 100, 3300], 'Evening Armillary']], kettle: [['foundry', [900, -120, 3300], 'The Old Boiler'], ['race', [-3000, 60, -1500], 'Boilerman\u2019s Lap']], tamarisk: [['fort', [-900, 60, -2900], 'Fort Tamarisk'], ['loom', [2900, 120, 1500], 'South Loom']], orison: [['lantern', [-900, 40, -3100], 'The Defiant Light']], hearth: [['fort', [-2900, 80, 1700], 'Fort Lastlight']] };
+for (const q of SYSTEMS) { Object.assign(q, more[q.id]); q.places = [...q.places, ...(marks[q.id] || [])]; }
 // Open space between the stars. Every system is a sun you can fly to.
 export const deepAt = q => [(q.xy[0] - 54) * 130, ((q.xy[0] * 7 + q.xy[1] * 3) % 9 - 4) * 40, (q.xy[1] - 52) * 105];
 export const REACH = { id: 'reach', name: 'The Reach', deep: true, danger: 1, xy: [50, 50], sky: SKY.reach, info: 'Open space.', steps: [], rocks: 0,
-  places: [...SYSTEMS.map(q => ['star', deepAt(q), q.name, q.id]), ['anomaly', [-1700, 60, 900], 'The Lost Hour'], ['wreck', [900, -80, -1500], 'Quiet Convoy'], ['cache', [2300, 60, 1300]], ['cache', [-3400, -60, -900]], ['post', [-300, -120, 2300], 'Halfway House'], ['anomaly', [3300, 120, -300], 'Blue Tangle']],
+  places: [...SYSTEMS.map(q => ['star', deepAt(q), q.name, q.id]), ['anomaly', [-1700, 60, 900], 'The Lost Hour'], ['wreck', [900, -80, -1500], 'Quiet Convoy'], ['cache', [2300, 60, 1300]], ['cache', [-3400, -60, -900]], ['post', [-300, -120, 2300], 'Halfway House'], ['lantern', [-1500, -60, -2300], 'The Crossroads Light'], ['armillary', [1500, 80, 3300], 'Wanderer\u2019s Armillary'], ['race', [2700, 60, -2900], 'The Long Lap'], ['anomaly', [3300, 120, -300], 'Blue Tangle']],
   patrols: [['magpie', 3, 'rook', 1], ['thorn', 3], ['scythe', 1, 'thorn', 1], ['maul', 2, 'splinter', 2], ['rook', 2]], extra: ['courier', 'liner', 'hauler'] };
 export const RANKS = [[0, 'Lookout'], [120, 'Pathfinder'], [320, 'Lamplighter'], [650, 'Warden'], [1100, 'Lodestar'], [1700, 'Daybringer'], [2600, 'Keeper of the Reach']];
 export const rankOf = xp => RANKS.findLastIndex(q => xp >= q[0]);
+export const SCANS = ['anomaly', 'wreck', 'cache', 'array', 'relay', 'lantern', 'armillary', 'loom'];
 const FACTS = {
   terran: ['Rain on both hemispheres. Someone has planted orchards.', 'Two moons of tide and one very old lighthouse.', 'Warm seas, and lights on the night side.'], gas: ['Storms older than the fleet. The miners have named each one.', 'The rings are ground-up moons. They chime on long-wave radio.'],
   lava: ['The crust turns over every nine years. Nobody holds land here for long.', 'Rivers of iron. The Tithe call it a font.'], ice: ['An ocean under forty kilometres of ice, and something in it is singing.', 'The glaciers glow faintly blue at dusk.'],
   desert: ['Dunes the height of mountains, all facing the same way.', 'Salt flats, wind farms, and one good bakery.'], moon: ['Craters with frost in them. Boot prints beside one.', 'A quiet rock with a perfect view.'],
   anomaly: ['It repeats the last thing you said, eleven seconds early.', 'Clocks on the near side of the ship are now a minute fast.', 'It is warm, it is humming, and it is not on any chart.'], wreck: ['The log ends mid-sentence. The crew quarters are neatly made.', 'The star in its cage went out long ago. Someone let it go.', 'Hull plates scratched with a map. We copied it.'],
+  lantern: ['The keeper waves. There is a kettle on. There is always a kettle on.', 'It has not gone out in two hundred and six years.', 'Every captain who passes signs the wall. We signed it.'], armillary: ['It is showing the sky as it was the night it was built.', 'One hoop is a day slow. Nobody has the heart to fix it.'], loom: ['They weave sunlight into cable here. It hums in a major key.', 'A bolt of new light, cut to length, and still warm.'],
   cache: ['Tea, spare valves, and a birthday card forty years late.', 'Sealed cargo, no owner. The salvage law is on our side.', 'Seed-glass, still good. The Harbour Ring will be glad.'], array: ['It heard us coming two days ago.'], relay: ['Still lit. Somebody has been changing the bulbs.'],
 };
 export const factFor = (kind, key) => { const f = FACTS[kind] || ['Noted in the log.']; let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return f[h % f.length]; };
-export const discoveries = SYSTEMS.reduce((n, q) => n + q.sky.bodies.length + q.places.concat(q.structures.map(p => [p[0]])).filter(p => ['anomaly', 'wreck', 'cache', 'array', 'relay'].includes(p[0])).length, 0) + REACH.places.filter(p => ['anomaly', 'wreck', 'cache'].includes(p[0])).length;
+export const discoveries = SYSTEMS.reduce((n, q) => n + q.sky.bodies.length + q.places.concat(q.structures.map(p => [p[0]])).filter(p => SCANS.includes(p[0])).length, 0) + REACH.places.filter(p => SCANS.includes(p[0])).length;

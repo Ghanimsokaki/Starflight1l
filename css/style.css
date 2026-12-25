@@ -123,3 +123,4 @@ dialog{background:#0c0f1cf2;color:var(--ink);border:0;border-top:4px solid var(-
 @media(max-height:480px){.touch #tbtn button{min-height:33px;font-size:13px}#hud.inside #prompt{bottom:26vh}#hud.inside #comms{top:70px;left:20px;bottom:auto}}
 #wtop{background:var(--pane);padding:8px 14px;text-shadow:none}#hud.inside #warn{background:var(--pane);padding:8px 18px;text-shadow:none;font-size:23px}
 @media(max-width:640px){#wtop{left:12px;top:10px;padding:6px 10px;max-width:46vw}#hud.inside #comms{top:92px}#hud.inside #warn{width:auto;max-width:90vw;font-size:19px}}
+@media(min-width:981px){#fleet{grid-template-columns:repeat(8,minmax(0,106px));max-height:178px;scrollbar-width:thin;scrollbar-color:#f4ecdb55 transparent}#fleet button{padding:2px 4px 4px;font-size:12.5px;line-height:1.15}#fleet img{height:34px}#fleet .add svg{width:22px;height:22px}}

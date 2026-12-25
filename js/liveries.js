@@ -26,8 +26,20 @@ export const LIVERY = {
     pattern: 'vec2 q=p.xz*.55;vec2 i=floor(q);float r=h3(vec3(i,3.));m=smoothstep(.35,.8,n3(p*.12))*.8;t=step(.9,r)*edge(.13-length(fract(q)-.5+(r-.95)*3.));' },                              // night sky
   daybreak: { A: 0xf5e8d6, B: 0xdb7f6c, C: 0xffd070, glow: 0xff9c84, metal: 0.6, rough: 0.28, power: ['Shatter', '60% more damage to shields', 'shatter'],
     pattern: 'float l=sin(p.x*.42)*sin((p.z+p.y)*.42);m=smoothstep(-20.,46.,p.x+n3(p*.1)*22.);t=edge(.085-abs(l))*.85;' },                                                             // sunrise with gold filigree
+  almanac: { A: 0x1f4f58, B: 0xf1e2bd, C: 0xc99a3f, glow: 0xffcf6e, metal: 0.3, rough: 0.45, power: ['Echo', 'Every hit lands again a second later, at a third of the strength', 'echo2'],
+    pattern: 'float y=p.y*.34;m=edge(.5-abs(fract(y)-.5)*2.+.12)*step(p.y,9.);float s=sin(p.x*.13)*1.2;m=edge(p.y-1.-s*.6);t=edge(.35-abs(p.y-1.-s*.6))+edge(.1-abs(fract(p.x*.09)-.5))*step(p.y,-2.);' },           // planked strakes
+  vesperine: { A: 0x2b2f7a, B: 0xff7f5c, C: 0xffe3c2, glow: 0xff9a7a, metal: 0.4, rough: 0.28, power: ['Quickening', 'Hits shave time off your Nova and abilities', 'quick'],
+    pattern: 'float f=abs(p.z)*.05-p.x*.02;m=smoothstep(.45,1.15,f+n3(p*.12)*.3);float q=fract(abs(p.z)*.22+p.x*.05);t=edge(.06-abs(q-.5))*smoothstep(.3,.9,f);' },                                              // dusk feathers
+  cartographer: { A: 0xe9dcc0, B: 0x4a7f8c, C: 0x8a3b2a, glow: 0x7ff0e0, metal: 0.25, rough: 0.55, power: ['Weak spot', 'One hit in six strikes for triple damage', 'crit'],
+    pattern: 'float e=n3(p*.1)*.6+n3(p*.27)*.4;float c=fract(e*9.);m=smoothstep(.5,.53,e);t=edge(.07-abs(c-.5))*.7+edge(.02-abs(fract(p.x*.1)-.5))+edge(.02-abs(fract(p.z*.1)-.5));' },                        // old map: contours and grid
+  nightingale: { A: 0xfdf6f1, B: 0xf08fa0, C: 0xd8a84a, glow: 0xffb3c6, metal: 0.15, rough: 0.4, sheen: 0.4, power: ['Ward', 'Damage you deal feeds shields to nearby friends', 'ward'],
+    pattern: 'float a=atan(p.z,p.y),r=p.x*.045;m=smoothstep(.2,1.5,r+.35*sin(a*5.));t=edge(.05-abs(fract(p.x*.05+.12*sin(a*10.))-.5));' },                                                                      // petals
+  halcyon: { A: 0x1379c4, B: 0xf27a1a, C: 0x9ff0ff, glow: 0x3fd0ff, metal: 0.55, rough: 0.24, power: ['Lodestone', 'Hits drag the target towards you', 'pull'],
+    pattern: 'float u=p.y+2.4-abs(p.z)*.16;m=edge(-u);vec2 q=vec2(p.x*.32,abs(p.z)*.32);vec2 i=floor(q),f=fract(q)-.5;t=edge(.16-length(f*vec2(1.,1.5)))*step(.35,h3(vec3(i,2.)))*(1.-m);' },              // kingfisher
+  bastion: { A: 0x7d8a52, B: 0x2f3328, C: 0xe2c044, glow: 0xd8ff5a, metal: 0.4, rough: 0.6, power: ['Suppress', 'Targets hit back a quarter weaker', 'weaken'],
+    pattern: 'vec2 q=vec2(p.x,p.z+p.y)*.11,i=floor(q);m=step(.55,h3(vec3(i,6.)));float h=fract((p.x+p.z)*.12);t=edge(h-.5)*step(.9,h3(vec3(floor(p.x*.04),floor(p.z*.06),4.)));' },                         // mason blocks
 };
-const NAMES = { antisolar: 'Sunburst', scout: 'Chevrons', frigate: 'Flames', cruiser: 'Frost rings', carrier: 'Scales', battleship: 'Slashes', zenith: 'Racing stripe', equinox: 'Night and day', solstice: 'Patina', analemma: 'Mother of pearl', umbra: 'Night sky', daybreak: 'Filigree' };
+const NAMES = { antisolar: 'Sunburst', scout: 'Chevrons', frigate: 'Flames', cruiser: 'Frost rings', carrier: 'Scales', battleship: 'Slashes', zenith: 'Racing stripe', equinox: 'Night and day', solstice: 'Patina', analemma: 'Mother of pearl', umbra: 'Night sky', daybreak: 'Filigree', almanac: 'Planks', vesperine: 'Dusk feathers', cartographer: 'Old map', nightingale: 'Petals', halcyon: 'Kingfisher', bastion: 'Stonework' };
 // Every texture the paint shop offers: [label, pattern code].
 export const PATTERNS = { original: ['Original', null], plain: ['Plain', ''], ...Object.fromEntries(Object.keys(NAMES).map(k => [k, [NAMES[k], LIVERY[k].pattern]])),
   camo: ['Camouflage', 'float f=n3(p*.13)*.65+n3(p*.31+9.)*.35;m=smoothstep(.49,.5,f);t=smoothstep(.6,.61,n3(p*.16+31.)*.7+n3(p*.4)*.3);'],

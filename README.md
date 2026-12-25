@@ -1,6 +1,6 @@
 # Heliopause
 
-A 3D starship combat game for the browser. You captain one of twelve starships against the Ember Tithe, who cage dying stars and burn them.
+A 3D starship combat game for the browser. You captain one of eighteen starships against the Ember Tithe, who cage dying stars and burn them.
 
 It is an original game in the tactical starship genre: its story, enemy fleet, interface, sounds and missions were made for this project.
 
@@ -22,9 +22,11 @@ Every ship has its own colours, surface pattern, gun power and special ability. 
 
 **Walk your ship.** Press L to leave the captain's chair and explore in first person: bridge, cabin, garden, workshop, cargo hold and engine room. The crew flies and fights while you are away. Heavy hits break things inside; go and fix them.
 
+**Ring races.** Find a race course, press F, and fly the eight hoops as fast as you can.
+
 **Call in ships.** Press K to bring in any enemies you like, or friends to fly with you. Distress calls and wanted ships also turn up on their own.
 
-**Paint shop.** Press Paint on any ship to pick a texture (the original look, 18 patterns, or a picture of your own), your own colours, light colour and finish.
+**Paint shop.** Press Paint on any ship to pick a texture (the original look, 24 patterns, or a picture of your own), your own colours, light colour and finish.
 
 **Shipyard.** Press Build a ship to design your own from hulls, wings, engines, noses, bridges and fittings. Choose its guns, gun power, special ability and strengths, then fly it. Share codes let friends load your design.
 

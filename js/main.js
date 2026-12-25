@@ -11,7 +11,7 @@ import { FX, glare, navMats } from './fx.js'; import { World } from './world.js'
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- saved progress ---------------------------------------------------------------------------
-const save = { ship: 'antisolar', diff: 'captain', mission: 'voyage', done: [], salvage: 0, up: { guns: 0, shields: 0, hull: 0, engines: 0, crew: 0 }, best: 0, sys: [], at: 'meridian', helm: true, gfx: 'auto', owned: [], xp: 0, found: [], seenSys: ['meridian'], jobs: [], offers: {}, dock: ['meridian', 'station'], paint: {}, mine: [], mineN: 0 };
+const save = { ship: 'antisolar', diff: 'captain', mission: 'voyage', done: [], salvage: 0, up: { guns: 0, shields: 0, hull: 0, engines: 0, crew: 0 }, best: 0, race: {}, sys: [], at: 'meridian', helm: true, gfx: 'auto', owned: [], xp: 0, found: [], seenSys: ['meridian'], jobs: [], offers: {}, dock: ['meridian', 'station'], paint: {}, mine: [], mineN: 0 };
 try { const s = JSON.parse(localStorage.getItem('heliopause') || '{}'); Object.assign(save, s, { up: { ...save.up, ...s.up } }); } catch { /* storage unavailable: play without saving */ }
 for (const k of ['sys', 'owned', 'found', 'seenSys', 'jobs']) if (!Array.isArray(save[k])) save[k] = []; if (!save.v || save.v < 3) { save.v = 3; save.mission = 'voyage'; } if (save.at !== 'reach' && !SYSTEMS.some(q => q.id === save.at)) save.at = 'meridian'; 
 // Ships the captain designed join the fleet like any other.
@@ -36,8 +36,10 @@ function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(quality); r.s
 
 // ---- models ------------------------------------------------------------------------------------
 const lib = {}, icons = {}, thumbs = {};
+// Bounds of the solid parts only: beams of light do not count.
+function solidBox(obj) { const b = new THREE.Box3(), t = new THREE.Box3(); obj.updateMatrixWorld(true); obj.traverse(o => { if (o.isMesh && o.userData.mat !== 'beam') b.union(t.setFromObject(o)); }); return b; }
 function prep(obj, fleet) {
-  const root = new THREE.Group(), box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), e = box.getSize(new THREE.Vector3()).multiplyScalar(0.5); obj.position.sub(c); root.add(obj); obj.updateMatrixWorld(true);
+  const root = new THREE.Group(), box = solidBox(obj), c = box.getCenter(new THREE.Vector3()), e = box.getSize(new THREE.Vector3()).multiplyScalar(0.5); obj.position.sub(c); root.add(obj); obj.updateMatrixWorld(true);
   const drives = []; obj.traverse(o => { if (!o.isMesh) return; const hot = /drive|ember/i.test(o.material.name + o.name); if (!fleet || !hot) return; const p = o.geometry.attributes.position, b = {}, v = new THREE.Vector3(); let mn = 1e9; for (let i = 0; i < p.count; i++) mn = Math.min(mn, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).x); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.x < mn + 5) (b[Math.abs(v.z) < 6 ? 0 : Math.sign(v.z)] ||= new THREE.Box3()).expandByPoint(v); } for (const k in b) { const c = b[k].getCenter(new THREE.Vector3()), z = b[k].getSize(new THREE.Vector3()); c.r = Math.max(1, Math.max(z.y, z.z) * 0.36); drives.push(c); } });
   for (const q of obj.userData.drives || []) { const d = new THREE.Vector3(q[0], q[1], q[2]).sub(c); d.r = q[3]; drives.push(d); }
   if (!drives.length) drives.push(new THREE.Vector3(-e.x * 0.95, 0, 0));
@@ -65,7 +67,7 @@ function castOf(m, shipId) { // everything a mission or system can put on screen
   const out = [shipId, ...(m.allies || []).map(a => a === shipId ? 'antisolar' : a), ...(m.structures || []).map(q => q[0]), ...(m.steps || []).filter(q => q.spawn).map(q => q.spawn[0])];
   for (const q of m.places || []) out.push(q[0]); for (const g of m.patrols || []) for (let i = 0; i < g.length; i += 2) out.push(g[i]); out.push(...(m.extra || [])); if (m.xy || m.deep) out.push('magpie', 'rook', 'courier', 'thorn', 'splinter'); if (out.includes('censer')) out.push('splinter'); if (FLEET[shipId].sig === 'muster') out.push('cruiser', 'frigate');
   if (m.haulers || m.traffic) out.push('hauler'); if (FLEET[shipId].sig === 'wing') out.push('dart'); if (m.endless) out.push('splinter', 'thorn', 'brand', 'scythe', 'throne'); if (m.xy) { out.push(shipId === 'scout' ? 'frigate' : 'scout'); if (m.danger) out.push('splinter', 'thorn'); if (m.danger > 3) out.push('scythe'); }
-  if (out.includes('throne')) out.push('anchor', 'splinter', 'thorn'); return out;
+  if (out.includes('race')) out.push('hoop'); if (out.includes('throne')) out.push('anchor', 'splinter', 'thorn'); return out;
 }
 // Compile shaders in the background, for the same target they will be drawn to, before anything is shown.
 async function warmUp(ids) {
@@ -226,10 +228,12 @@ game.hooks.found = j => {
   const sys = game.system, kind = j.s ? j.s.type : sys.sky.bodies[j.body].kind, name = j.s ? j.s.name || j.s.def.name : sys.worlds?.[j.body] || 'World', at = j.s ? j.s.pos : null, key = `${sys.id}:${j.s ? `${kind}${Math.round(at.x / 50)}` : `w${j.body}`}`, fresh = !save.found.includes(key), pay = kind === 'cache' ? 45 : fresh ? 25 : 5; save.salvage += pay; if (fresh) { save.found.push(key); gain(20); }
   hud.say(name, factFor(kind, key)); hud.warn(fresh ? `Discovery ${save.found.length} of ${discoveries}. +${pay} salvage` : `+${pay} salvage`); audio.play('ability'); progress(q => q.t === 'survey' && q.sys === sys.id);
 };
-function act() { if (inside) return deck.interact(captain); const n = game.interact(); if (!n) return; if (n.act === 'dock') dock(n.s); else if (n.act === 'chart') chart(); else if (n.act === 'enter') jump(SYSTEMS.find(q => q.id === n.s.link), true); else if (n.act === 'leave') jump(REACH, true); }
+function act() { if (inside) return deck.interact(captain); const n = game.interact(); if (!n) return; if (n.act === 'dock') dock(n.s); else if (n.act === 'race') { $('hud').classList.remove('warping'); game.startRace(n.s); } else if (n.act === 'chart') chart(); else if (n.act === 'enter') jump(SYSTEMS.find(q => q.id === n.s.link), true); else if (n.act === 'leave') jump(REACH, true); }
 function dock(s) {
   const sys = game.system.id; bank(); progress(j => j.t === 'haul' && j.sys === sys); save.dock = [sys, s.type]; docked = { sys, type: s.type, name: s.name || s.def.name, pos: s.pos.toArray(), r: s.r }; undock = docked; save.at = sys; save.mission = 'voyage'; keep(); audio.play('comms'); hangar();
 }
+game.hooks.race = (name, t, medal) => { if (!save.race || typeof save.race !== 'object') save.race = {}; const old = save.race[name], best = !old || t < old, pay = [30, 60, 100][medal]; if (best) save.race[name] = Math.round(t * 10) / 10; save.salvage += pay; gain(12 + medal * 9); audio.play('win'); hud.warn(`${['Finished', 'Silver', 'Gold'][medal]}! ${t.toFixed(1)} s. +${pay} salvage`); hud.say(name, best && old ? `A new best. You beat ${old} seconds.` : medal === 2 ? 'Nobody has flown it better.' : `Your best is ${save.race[name]} seconds. Kick thrusters help on the straights.`); };
+world.block = () => game.ships.filter(s => !s.dead && !s.isPlayer);
 function recover() { const [sys, type] = save.dock, q = placeOf(sys), p = [...q.structures || [], ...q.places].find(x => x[0] === type) || ['station', [0, 0, 0]]; docked = { sys: q.id, type, name: p[2] || NEUTRAL[type]?.name || 'Dock', pos: p[1], r: 220 }; undock = docked; save.at = q.id; save.mission = 'voyage'; keep(); hangar(); }
 function jump(q, fly) { const from = game.system.deep ? null : game.system; bank(); pickSys = null; save.at = q.id; keep(); game.warping = true; game.player.cruise = false; $('hud').classList.add('warping'); hud.warn(fly ? q.name : `Warping to ${q.name}`); warp.go({ quick: fly, load: async () => { const ids = castOf(q, save.ship); await world.prepare(q.sky); await need(ids); await warmUp(ids); if (mode !== 'play') return; game.travel(q, q.deep ? from : null); hud.begin(); arrive(); view.init = true; }, done: failed => { game.warping = false; $('hud').classList.remove('warping'); if (failed) save.at = game.system.id; hud.warn(failed ? 'Warp failed. Check your connection' : q.name); } }); }
 function ended(win, why) {
@@ -300,7 +304,7 @@ function camera(dt) {
   if (view.init) { cp.copy(want); cl.copy(look); view.init = false; } cp.lerp(want, Math.min(1, dt * 7)); cl.lerp(look, Math.min(1, dt * 8));
   // Slide the camera around anything big instead of through it.
   const clear = (q, rad) => { ax.subVectors(cp, q); const n = ax.length(); if (n < rad) cp.copy(q).addScaledVector(ax.divideScalar(n || 1), rad); };
-  if (!warp.hidden) for (const s of game.ships) if (!s.isPlayer && !s.dead && s.type !== 'gate' && s.type !== 'anomaly') clear(s.pos, s.r + (s.def.style === 'static' ? 26 : 14)); for (const q of world.rocks) if (q.r > 12) clear(q.p, q.r * 1.3 + 8);
+  if (!warp.hidden) for (const s of game.ships) if (!s.isPlayer && !s.dead && !['gate', 'anomaly', 'hoop', 'race', 'loom', 'armillary'].includes(s.type)) clear(s.pos, s.r + (s.def.style === 'static' ? 26 : 14)); for (const q of world.rocks) if (q.r > 12) clear(q.p, q.r * 1.3 + 8);
   cam.position.copy(cp); cam.up.copy(Y); cam.lookAt(cl);
   if (!calm && fx.shake > 0) { const s = fx.shake * fx.shake * 5; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; cam.rotation.z += (Math.random() - 0.5) * fx.shake * 0.012; }
   const f = (W < H ? 68 : 52) + (warp.hidden ? 22 : Math.min(18, Math.max(0, p.speed - 130) * 0.06)); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }

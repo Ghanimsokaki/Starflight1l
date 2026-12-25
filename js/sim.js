@@ -1,13 +1,14 @@
 // The battle: ships, steering, weapons, shields, abilities, AI and the mission script runner.
 import * as THREE from 'three';
-import { FLEET, FOES, NEUTRAL, ABILITIES, SIGNATURES, DIFFS, SYSTEMS, deepAt } from './data.js';
+import { FLEET, FOES, NEUTRAL, ABILITIES, SIGNATURES, DIFFS, SYSTEMS, deepAt, SCANS } from './data.js';
 import { shieldMesh, plume, glare } from './fx.js';
 import { audio } from './audio.js';
 import { LIVERY, EMBERS, glowOf } from './liveries.js';
-const SCAN = ['anomaly', 'wreck', 'cache', 'array', 'relay'];
+
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const BLUE = new THREE.Color(0.25, 0.62, 1), EMBER = new THREE.Color(1, 0.3, 0.08), NOVA = new THREE.Color(0.75, 0.88, 1), TEAL = new THREE.Color(0.3, 1, 0.85), GOLD = new THREE.Color(1, 0.75, 0.3), ACID = new THREE.Color(0.4, 1, 0.35);
-const STATUS = [['burn', new THREE.Color(1, 0.6, 0.1)], ['frost', new THREE.Color(0.6, 0.9, 1)], ['stun', new THREE.Color(0.2, 1, 0.85)], ['beacon', new THREE.Color(0.35, 1, 0.5)]];
+const OPEN = new Set(['gate', 'hoop', 'race', 'loom', 'armillary']); // you can fly through these
+const STATUS = [['burn', new THREE.Color(1, 0.6, 0.1)], ['frost', new THREE.Color(0.6, 0.9, 1)], ['stun', new THREE.Color(0.2, 1, 0.85)], ['beacon', new THREE.Color(0.35, 1, 0.5)], ['weak', new THREE.Color(0.8, 1, 0.3)]];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = a => (Math.random() - 0.5) * 2 * a;
 const t1 = V(), t2 = V(), eul = new THREE.Euler();
 let uid = 0;
@@ -49,7 +50,7 @@ export class Game {
     if (!mission.open) this.world.set(mission.sky, mission.id.length + mission.name.length, mission.rocks || 0);
     const p = this.player = this.add(shipId, 'ally', V(0, 0, 0), 0); p.isPlayer = true;
     p.mod = { dmg: 1 + up.guns * 0.10, hull: 1 + up.hull * 0.12, shield: 1 + up.shields * 0.12, speed: 1 + up.engines * 0.07, cd: 1 - up.crew * 0.07 }; p.reset(); p.throttle = 0.5;
-    this.arena = 4000; this.free = false; this.inside = false; this.happening = null; this.near = null; this.job = null; p.cd = {}; this.slots = [...Object.keys(ABILITIES), p.def.sig]; p.novaCd = 0;
+    this.arena = 4000; this.free = false; this.inside = false; this.happening = null; this.race = null; this.near = null; this.job = null; p.cd = {}; this.slots = [...Object.keys(ABILITIES), p.def.sig]; p.novaCd = 0;
     const spots = [[-90, 0, 130], [-90, 10, -140], [-190, -10, 60], [-210, 20, -190]]; let i = 0;
     for (const a of mission.allies) { const id = a === shipId ? 'antisolar' : a, s = this.add(id, 'ally', V(...spots[i++]), 0); s.def = { ...s.def, style: ['scout', 'frigate'].includes(id) ? 'chaser' : 'broadside' }; s.mod.dmg = 0.42; s.wing = V(...spots[i - 1]); }
     for (let k = 0; k < (mission.haulers || 0); k++) { const h = this.add('hauler', 'ally', V(260 + k * 40, -30 + k * 12, (k - 1) * 150), 0); h.throttle = 0.6; h.name = ['Marigold', 'Second Kindness', 'Oft Mended'][k]; }
@@ -66,7 +67,7 @@ export class Game {
     this.arena = sys.deep ? 7600 : 5600; this.free = true; this.near = this.job = null; p.pos.set(0, 0, 0); p.yaw = p.pitch = 0;
     if (sys.deep && from) { p.pos.set(...deepAt(from)); const out = p.pos.clone().negate().setY(0).normalize(); p.pos.addScaledVector(out, 430); p.yaw = Math.atan2(-out.z, out.x); } else if (from?.pos) { p.pos.set(...from.pos); p.pos.add(V(-(from.r || 220) - 260, 30, 60)); }
     p.sync(0);
-    this.system = sys; this.secure = this.secured?.(sys.id); this.surveyed = new Set(); this.set = false; this.quiet = 0; this.happening = null; this.calm = 0; this.mission = { id: 'voyage', open: true, danger: sys.danger, steps: this.secure ? [] : sys.steps }; this.step = 0; this.wait = 0; this.scan = 0; this.raid = 60; this.goal = ''; this.world.set(sys.sky, SYSTEMS.indexOf(sys) + 2, sys.rocks || 0);
+    this.system = sys; this.secure = this.secured?.(sys.id); this.surveyed = new Set(); this.set = false; this.quiet = 0; this.happening = null; this.calm = 0; this.race = null; this.mission = { id: 'voyage', open: true, danger: sys.danger, steps: this.secure ? [] : sys.steps }; this.step = 0; this.wait = 0; this.scan = 0; this.raid = 60; this.goal = ''; this.world.set(sys.sky, SYSTEMS.indexOf(sys) + 2, sys.rocks || 0);
     const w = this.add(p.type === 'scout' ? 'frigate' : 'scout', 'ally', p.pos.clone().add(V(-90, 0, 130)), p.yaw); w.def = { ...w.def, style: 'chaser' }; w.mod.dmg = 0.42; w.wing = V(-90, 0, 130);
     for (let k = 0; k < (sys.traffic || 0); k++) { const h = this.add('hauler', 'ally', V(300 + k * 260, -90 + k * 34, (k % 2 ? 1 : -1) * (240 + k * 40)), k % 2 ? 0 : Math.PI); h.throttle = 0.6; h.lane = k % 2 ? 1 : -1; h.name = ['Marigold', 'Second Kindness', 'Oft Mended', 'Long Way Round'][k]; }
     this.build(sys); if (sys.deep) this.secure = true;
@@ -111,7 +112,7 @@ export class Game {
   }
   // Enemies (or friends) the captain asked for. Called foes know where you are.
   call(types, side = 'foe', dist = 1150) {
-    const p = this.player, base = Math.random() * 6.28, out = []; types.forEach((t, i) => { const a = base + (i - (types.length - 1) / 2) * 0.2, q = p.pos.clone().add(V(Math.cos(a) * dist, rnd(110), Math.sin(a) * dist)); if (q.length() > this.arena * 0.96) q.setLength(this.arena * 0.96); const s = this.add(t, side, q, Math.atan2(q.z - p.pos.z, p.pos.x - q.x)); s.throttle = 0.9; s.called = true; if (side === 'foe') { s.target = p; s.home = q.clone(); if (t === 'throne') for (let k = 0; k < 4; k++) { const an = this.add('anchor', 'foe', q.clone(), 0); an.boss = s; an.k = k; an.called = true; } } else { s.def = { ...s.def, style: ['scout', 'frigate', 'zenith', 'umbra', 'solstice'].includes(t) ? 'chaser' : 'broadside' }; s.mod.dmg = 0.42; s.wing = V(-150 - 60 * (i % 3), rnd(30), (i % 2 ? 1 : -1) * (150 + 70 * i)); } this.fx.ring(q, s.tint, s.r * 3, 0.9, false); this.fx.burst(q, s.tint, 14, s.r * 2, s.r * 0.4, 0.7, { drag: 2 }); out.push(s); }); return out;
+    const p = this.player, base = Math.random() * 6.28, out = []; types.forEach((t, i) => { const a = base + (i - (types.length - 1) / 2) * 0.2, q = p.pos.clone().add(V(Math.cos(a) * dist, rnd(110), Math.sin(a) * dist)); if (q.length() > this.arena * 0.96) q.setLength(this.arena * 0.96); const s = this.add(t, side, q, Math.atan2(q.z - p.pos.z, p.pos.x - q.x)); s.throttle = 0.9; s.called = true; const inb = p.pos.clone().sub(q).normalize(); s.pos.addScaledVector(inb, -760); s.push = inb.multiplyScalar(1520 + i * 90); if (side === 'foe') { s.target = p; s.home = q.clone(); if (t === 'throne') for (let k = 0; k < 4; k++) { const an = this.add('anchor', 'foe', q.clone(), 0); an.boss = s; an.k = k; an.called = true; } } else { s.def = { ...s.def, style: ['scout', 'frigate', 'zenith', 'umbra', 'solstice'].includes(t) ? 'chaser' : 'broadside' }; s.mod.dmg = 0.42; s.wing = V(-150 - 60 * (i % 3), rnd(30), (i % 2 ? 1 : -1) * (150 + 70 * i)); } this.fx.ring(s.pos, s.tint, s.r * 5, 0.9, false); this.fx.beam(s.pos.clone(), q.clone(), s.tint, s.r * 0.5, 0.55); out.push(s); }); return out;
   }
   dismiss() { let n = 0; for (const s of [...this.ships]) if (s.called && !s.dead) { this.fx.ring(s.pos, s.tint, s.r * 3, 0.6, false); s.dead = true; this.remove(s); n++; } this.ships = this.ships.filter(s => !s.dead || s.isPlayer); if (this.player.target?.dead) this.player.target = null; return n; }
   // Things that happen in open space whether or not you went looking.
@@ -125,9 +126,20 @@ export class Game {
   look() {
     const p = this.player; this.near = null; if (!this.free || p.dead || this.warping) return; let best = 1e9; const quiet = p.lastHit > 3;
     for (const s of this.ships) { if (s.dead || (!s.place && !s.def.dock)) continue; const d = s.pos.distanceTo(p.pos) - s.r; if (d > best) continue; const name = s.name || s.def.name;
-      if (s.link && d < 380) this.near = { act: 'enter', s, label: `Enter ${name}` }; else if (s.def.dock && d < 340 && quiet) this.near = { act: 'dock', s, label: `Dock at ${name}` }; else if (s.type === 'gate' && d < 240 && quiet) this.near = { act: 'chart', s, label: 'Use the Aperture' }; else if (SCAN.includes(s.type) && d < 280 && !s.scanned) this.near = { act: 'scan', s, label: `Scan ${name}`, time: 3.5 }; else continue; best = d; }
+      if (s.link && d < 380) this.near = { act: 'enter', s, label: `Enter ${name}` }; else if (s.def.dock && d < 340 && quiet) this.near = { act: 'dock', s, label: `Dock at ${name}` }; else if (s.type === 'race' && d < 260 && quiet && !this.race && this.secure) this.near = { act: 'race', s, label: `Race the ${name.replace(/^The /, '')}` }; else if (s.type === 'gate' && d < 240 && quiet) this.near = { act: 'chart', s, label: 'Use the Aperture' }; else if (SCANS.includes(s.type) && d < 280 && !s.scanned) this.near = { act: 'scan', s, label: `Scan ${name}`, time: 3.5 }; else continue; best = d; }
     if (this.near) return; if (!this.system.deep && p.pos.length() > this.arena * 0.9) { this.near = { act: 'leave', label: `Leave ${this.system.name} for open space` }; return; }
     const f = p.fwd, L = this.world.far; this.system.sky.bodies.forEach((b, i) => { if (this.surveyed?.has(i)) return; t1.set(...b.pos).add(L.position).sub(p.pos); const d = t1.length(); if (Math.acos(clamp(t1.dot(f) / d, -1, 1)) < 0.1 + b.r / d) this.near = { act: 'survey', body: i, label: `Survey ${this.system.worlds?.[i] || 'world'}`, time: 3 }; });
+  }
+  // Ring races: fly through every hoop in order, against the clock.
+  startRace(s) {
+    let h = 0; for (const c of s.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; const R = () => (h = (h * 48271) % 2147483647) / 2147483647; let a = this.player.yaw, q = this.player.pos.clone().addScaledVector(this.player.fwd, 120), len = 0; const hoops = [];
+    for (let i = 0; i < 8; i++) { a += (R() - 0.5) * 1.5; if (q.length() > this.arena * 0.72) a = Math.atan2(q.z, -q.x); const step = 520 + R() * 260, n = q.clone().add(V(Math.cos(a) * step, (R() - 0.5) * 240 - q.y * 0.3, -Math.sin(a) * step)); for (const b of this.world.rocks) if (b.p.distanceTo(n) < b.r + 90) n.y += b.r + 110; for (const o of this.ships) if (o.place && o.pos.distanceTo(n) < o.r + 130) n.y += o.r + 150; len += n.distanceTo(q); const o = this.add('hoop', 'ally', n, a); o.pitch = Math.atan2(n.y - q.y, step); o.sync(0); hoops.push(o); q = n; }
+    this.race = { name: s.name, hoops, i: 0, t: -3, len, gold: len / 118, silver: len / 92 }; this.marker = hoops[0]; this.set = false; this.player.cruise = false; this.hooks.warn?.('Three'); this.happening = null; this.calm = -999;
+  }
+  endRace(done) { const R = this.race; if (!R) return; for (const o of R.hoops) if (!o.dead) { o.dead = true; this.remove(o); } this.race = null; this.calm = 0; if (R.hoops.includes(this.marker)) this.marker = null; if (done) this.hooks.race?.(R.name, R.t, R.t < R.gold ? 2 : R.t < R.silver ? 1 : 0); else this.hooks.warn?.('Race over'); }
+  raceTick(dt) {
+    const R = this.race, p = this.player; if (!R) return; const was = Math.ceil(-R.t); R.t += dt; if (R.t < 0) { const n = Math.ceil(-R.t); if (n !== was) { this.hooks.warn?.(['Go!', 'One', 'Two', 'Three'][n]); audio.play('click'); } p.speed *= Math.exp(-dt * 3); return; } if (was === 1 || (was === 0 && R.t < dt * 1.5)) { this.hooks.warn?.('Go!'); audio.play('ability'); } p.cruise = false; const o = R.hoops[R.i], d = o.pos.distanceTo(p.pos);
+    if (d < 78) { this.fx.ring(o.pos, GOLD, 120, 0.7, false); this.fx.burst(o.pos, GOLD, 16, 70, 6, 0.7, { drag: 1 }); audio.play('scan'); audio.play('click'); o.dead = true; this.remove(o); R.i++; if (R.i >= R.hoops.length) return this.endRace(true); this.marker = R.hoops[R.i]; } else if (d > 2600 || R.t > 150) this.endRace(false);
   }
   interact() { const n = this.near; if (!n || this.job) return null; if (n.time) { this.job = { ...n, t: 0 }; return null; } return n; }
   work(dt) {
@@ -135,10 +147,10 @@ export class Game {
     if (!same) { this.job = null; this.hooks.warn?.('Scan lost'); return; } j.t += dt; if (j.s) { j.f = (j.f || 0) - dt; if (j.f <= 0) { j.f = 0.35; const o = V(rnd(0.6), rnd(0.6), rnd(0.6)).multiply(j.s.ext), s = j.s; this.fx.beam(() => p.pos, () => s.world(o), TEAL, 3, 0.4); audio.play('scan'); } } else if (Math.random() < dt * 4) audio.play('scan');
     if (j.t >= j.time) { this.job = null; this.near = null; if (j.s) j.s.scanned = true; else this.surveyed.add(j.body); if (j.s?.type === 'cache') { this.fx.burst(j.s.pos, GOLD, 20, 60, 8, 0.8, { drag: 1 }); j.s.dead = true; this.remove(j.s); } this.hooks.found?.(j); }
   }
-  course(dir = 1) { const p = this.player, l = this.ships.filter(s => s.place && !s.dead).sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos)); if (!l.length) return null; if (this.goal && this.marker && !this.set) return this.marker; const i = this.set ? l.indexOf(this.marker) : -1; this.marker = l[(i + 1) % l.length]; if (i === l.length - 1) { this.marker = null; this.set = false; return null; } this.set = true; return this.marker; }
+  course(dir = 1) { const p = this.player, l = this.ships.filter(s => s.place && !s.dead).sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos)); if (!l.length) return null; if (this.race || (this.goal && this.marker && !this.set)) return this.marker; const i = this.set ? l.indexOf(this.marker) : -1; this.marker = l[(i + 1) % l.length]; if (i === l.length - 1) { this.marker = null; this.set = false; return null; } this.set = true; return this.marker; }
   roam(dt) {
     if (!this.secure) { this.secure = true; this.pay += 60 + this.mission.danger * 45; this.goal = 'System secure. Warp when ready'; this.hooks.secure?.(this.system); }
-    this.goal = this.set && this.marker ? `Course: ${this.marker.name || this.marker.def.name}` : ''; this.quiet += dt; if (this.quiet > 45) { this.quiet = 0; const P = this.system.patrols || []; if (P.length && this.foes().length < P.length * 2) this.patrol(P[Math.floor(Math.random() * P.length)], 600); } return;
+    this.goal = this.race ? `Hoop ${this.race.i + 1} of ${this.race.hoops.length} \u00b7 ${Math.max(0, this.race.t).toFixed(1)} s` : this.set && this.marker ? `Course: ${this.marker.name || this.marker.def.name}` : ''; this.quiet += dt; if (this.quiet > 45) { this.quiet = 0; const P = this.system.patrols || []; if (P.length && this.foes().length < P.length * 2) this.patrol(P[Math.floor(Math.random() * P.length)], 600); } return;
     this.raid -= dt; if (this.raid <= 0) { this.raid = 70 + Math.random() * 40; const d = this.mission.danger, a = Math.random() * 360; this.spawn(['splinter', 2 + d, 1500, a]); this.spawn(['thorn', Math.ceil(d / 2), 1500, a + 20]); if (d > 3) this.spawn(['scythe', 1, 1600, a - 20]); this.hooks.say?.('Rhee, operations', 'Raiders dropping in. Fight or warp, your call.'); }
   }
   spawn([type, n, dist, deg]) {
@@ -156,7 +168,7 @@ export class Game {
     if (tgt.dead || this.state === 'menu') return;
     if (this.sealed(tgt)) amt *= 0.08;
     if (tgt.fx.aegis > 0) amt *= 0.3; if (tgt.fx.marked > 0) amt *= 1.6; if (tgt.fx.surge > 0) amt *= 0.6; if (tgt.def.style === 'haul' || tgt.type === 'relay') amt *= 0.45;
-    const pw = kind !== 'echo' && kind !== 'grav' && kind !== 'rock' ? src?.power1 : null; if (tgt.fx.beacon > 0) amt *= 1.15; if (pw === 'reap' && tgt.hull < tgt.hullMax * 0.4) amt *= 2; if (pw === 'ramp') { src.fury = src.furyOn === tgt ? Math.min(0.6, (src.fury || 0) + 0.04) : 0; src.furyOn = tgt; amt *= 1 + src.fury; }
+    const pw = kind !== 'echo' && kind !== 'grav' && kind !== 'rock' ? src?.power1 : null; if (tgt.fx.beacon > 0) amt *= 1.15; if (src?.fx?.weak > 0) amt *= 0.75; if (tgt.fx.wall > 0) amt *= 0.2; if (pw === 'crit' && Math.random() < 1 / 6) { amt *= 3; this.fx.ring(tgt.pos, src.tint, tgt.r * 1.6, 0.35); } if (pw === 'reap' && tgt.hull < tgt.hullMax * 0.4) amt *= 2; if (pw === 'ramp') { src.fury = src.furyOn === tgt ? Math.min(0.6, (src.fury || 0) + 0.04) : 0; src.furyOn = tgt; amt *= 1 + src.fury; }
     const f = tgt.facing(from), nova = kind === 'nova', sh = tgt.sh[f], dir = tgt.local(from).normalize(); let hull = amt * 0.08; if (sh > 0 && pw === 'pierce') hull += amt * 0.33;
     if (sh > 0) { const k = (nova ? 0.4 : 1) * (pw === 'shatter' ? 1.6 : 1), abs = amt * 0.92 * k; if (abs > sh) { tgt.sh[f] = 0; hull += (abs - sh) / k; if (tgt.isPlayer) this.hooks.say && this.hooks.warn?.(['Fore', 'Starboard', 'Aft', 'Port'][f] + ' shield down'); } else tgt.sh[f] = sh - abs; if (!quiet) tgt.shell.hit(dir); }
     else hull = amt * (nova ? 1.25 : 1);
@@ -180,6 +192,11 @@ export class Game {
     else if (pw === 'beacon') tgt.fx.beacon = 5;
     else if (pw === 'blast') for (const o of near(170, 4)) { this.hit(o, amt * 0.3, tgt.pos, 'echo', src); this.fx.part(o.pos, V(), src.tint, 40, 0.3); }
     else if (pw === 'arc') for (const o of near(420, 1)) { const a = tgt.pos.clone(); this.fx.beam(() => a, () => o.pos, src.tint, 4, 0.22); this.hit(o, amt * 0.4, tgt.pos, 'echo', src); }
+    else if (pw === 'echo2') { const f = src.pos.clone(); this.later(1, () => { if (!tgt.dead && !src.dead) { this.hit(tgt, amt * 0.33, f, 'echo', src); this.fx.part(tgt.pos, V(), src.tint, tgt.r * 0.9, 0.3, { a: 0.6 }); } }); }
+    else if (pw === 'quick' && src.isPlayer) { src.novaCd -= 0.22; for (const k in src.cd) if (src.cd[k] > 0) src.cd[k] -= 0.12; }
+    else if (pw === 'ward') { for (const o of this.ships) if (o.side === src.side && !o.dead && !o.place && o.pos.distanceTo(src.pos) < 900) { const i = o.sh.indexOf(Math.min(...o.sh)); o.sh[i] = Math.min(o.shMax, o.sh[i] + amt * 0.13); } }
+    else if (pw === 'pull' && !big && tgt.def.speed) { (tgt.push ||= V()).addScaledVector(t2.subVectors(src.pos, tgt.pos).normalize(), Math.min(60, amt * 0.9)); if (tgt.push.length() > 170) tgt.push.setLength(170); }
+    else if (pw === 'weaken') tgt.fx.weak = 4;
     else if (pw === 'mend') src.hull = Math.min(src.hullMax, src.hull + amt * 0.1);
   }
   kill(s, src) {
@@ -229,7 +246,7 @@ export class Game {
   setPower(k) { const p = this.player; p.focus = k; for (const q in p.power) p.power[q] = k === 'even' ? 50 : q === k ? 95 : 35; audio.play('click'); }
   use(i) {
     const s = this.player, id = this.slots[i], sig = !ABILITIES[id], def = ABILITIES[id] || SIGNATURES[id]; if (!def || this.state !== 'play' || s.cd[id] > 0) return false;
-    if (['spread', 'snare', 'lock', 'blink'].includes(id) && !s.target) { this.cycle(); if (!s.target) { this.hooks.warn?.('No target'); return false; } }
+    if (['spread', 'snare', 'lock', 'blink', 'starfall'].includes(id) && !s.target) { this.cycle(); if (!s.target) { this.hooks.warn?.('No target'); return false; } }
     s.cd[id] = def.cd * s.mod.cd * (1.3 - s.power.crew * 0.006); audio.play('ability'); const crew = 0.8 + s.power.crew * 0.004;
     if (id === 'overburn') s.fx.overburn = 8;
     else if (id === 'spread') for (let k = 0; k < 5; k++) this.later(k * 0.12, () => !s.dead && this.nova(s, s.target, 150 * s.mod.dmg * s.lvl('guns'), 0.8, k - 2));
@@ -244,6 +261,12 @@ export class Game {
     else if (id === 'lock') { s.target.fx.marked = 10; const o = s.target; for (let k = 0; k < 9; k++) this.later(k * 1.1, () => !o.dead && this.fx.ring(o.pos, GOLD, o.r * 2, 0.6)); }
     else if (id === 'tide') { this.fx.ring(s.pos, TEAL, 850, 1.2, true); this.fx.ring(s.pos, BLUE, 600, 0.9, true); audio.play('arrive'); for (const o of this.foes()) { const d = o.pos.distanceTo(s.pos); if (d < 800 && o.def.speed && o.type !== 'throne') { (o.push ||= V()).subVectors(o.pos, s.pos).normalize().multiplyScalar(520 * (1.2 - d / 1000)); this.hit(o, 190 * s.mod.dmg * crew, s.pos, 'grav', s); } } }
     else if (id === 'storm') { const l = this.foes().filter(o => o.pos.distanceTo(s.pos) < 1500); for (let k = 0; k < 18; k++) this.later(k * 0.09, () => { const live = l.filter(o => !o.dead); if (s.dead || !live.length) return; const o = live[k % live.length], a = k * 1.1, p = s.pos.clone().add(V(Math.cos(a) * s.r * 0.5, 6, Math.sin(a) * s.r * 0.5)); this.shots.push({ kind: 'nova', p, dir: V(Math.cos(a), 0.5, Math.sin(a)).normalize(), tgt: o, src: s, dmg: 62 * s.mod.dmg * s.lvl('guns'), sp: 420, life: 5, col: s.tint, turn: 4.5 }); audio.play('cannon', 0.8); }); }
+    else if (id === 'rewind') { const b = s.past?.[0]; if (b) { s.hull = Math.max(s.hull, b.hull); s.sh = s.sh.map((v, i) => Math.max(v, b.sh[i])); } this.fx.ring(s.pos, GOLD, 260, 1, false); this.fx.ring(s.pos, GOLD, 180, 0.7, true); for (let i = 0; i < 40; i++) { const a = i * 0.5, o = V(Math.cos(a) * s.r * 2, (i - 20) * 2, Math.sin(a) * s.r * 2); this.fx.part(o.clone().add(s.pos), V(-o.z, 0, o.x).multiplyScalar(1.4), GOLD, 9, 0.9); } }
+    else if (id === 'sling') { const f = s.fwd, from = s.pos.clone(); (s.push ||= V()).copy(f).multiplyScalar(1700); this.fx.shake = 0.6; audio.play('leap'); this.fx.ring(s.pos, s.tint, 160, 0.6, false); for (const o of this.foes()) { const k = t1.subVectors(o.pos, from).dot(f); if (k > -40 && k < 900 && t1.addScaledVector(f, -k).length() < o.r + 110) this.later(Math.max(0.02, k / 1900), () => { if (!o.dead) { this.hit(o, 330 * s.mod.dmg * s.lvl('guns'), from, 'blast', s); this.fx.explode(o.pos, 16, s.tint); } }); } }
+    else if (id === 'starfall') { const o = s.target, at = o.pos.clone(); for (let k = 0; k < 14; k++) this.later(0.25 + k * 0.17, () => { const c = (o.dead ? at : at.copy(o.pos)).clone().add(V(rnd(150), rnd(60), rnd(150))), top = c.clone().add(V(rnd(200), 900, rnd(200))); this.fx.beam(top, c, s.tint, 14, 0.22); this.fx.explode(c, 26, s.tint); audio.play('boom', 0.6); for (const e of this.foes()) if (e.pos.distanceTo(c) < 130 + e.r) this.hit(e, 82 * s.mod.dmg * crew, c, 'blast', s); }); }
+    else if (id === 'second') { this.fx.ring(s.pos, s.tint, 900, 1.4, true); for (const o of this.ships) if (o.side === 'ally' && !o.dead && !o.place && o.pos.distanceTo(s.pos) < 950) { o.fx.crews = 10; this.fx.burst(o.pos, s.tint, 12, 40, 8, 1, { drag: 1 }); } for (const k in s.cd) if (k !== 'second') s.cd[k] *= 0.45; }
+    else if (id === 'paper') { s.fx.paper = 14; for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.8, d = this.add(s.type, 'ally', s.pos.clone().addScaledVector(s.fwd.applyAxisAngle(V(0, 1, 0), a), 160 + s.r), s.yaw + a); d.def = { ...d.def, weapons: [], style: 'chaser' }; d.power1 = null; d.hullMax = d.hull = 650; d.ttl = 14; d.throttle = 1; d.speed = 200; d.decoy = true; this.fx.ring(d.pos, s.tint, 120, 0.6); } for (const o of this.foes()) if (o.type !== 'throne') { o.target = null; o.think = 0; } }
+    else if (id === 'bulwark') { this.fx.ring(s.pos, s.tint, 900, 1.3, true); for (const o of this.ships) if (o.side === 'ally' && !o.dead && o.pos.distanceTo(s.pos) < 950) o.fx.wall = 7; }
     else if (id === 'mend') { this.fx.ring(s.pos, GOLD, 900, 1.4, true); for (const o of this.ships) if (o.side === 'ally' && !o.dead && o.pos.distanceTo(s.pos) < 950) { o.hull = Math.min(o.hullMax, o.hull + o.hullMax * 0.32 * crew); o.sh = o.sh.map(v => Math.min(o.shMax, v + o.shMax * 0.4)); this.fx.burst(o.pos, GOLD, 14, 40, 9, 1, { drag: 1 }); } }
     else if (id === 'blink') { const o = s.target; this.fx.burst(s.pos, BLUE, 26, 90, 14, 0.7, { drag: 2 }); this.fx.ring(s.pos, BLUE, s.r * 3, 0.6); s.pos.copy(o.pos).addScaledVector(o.fwd, -(o.r + s.r + 170)); const f = o.pos.clone().sub(s.pos).normalize(); s.yaw = Math.atan2(-f.z, f.x); s.pitch = clamp(Math.asin(f.y), -0.8, 0.8); for (const t of s.trails) t.reset(); s.sync(0); s.fx.ambush = 4; this.fx.ring(s.pos, BLUE, s.r * 4, 0.7); }
     else if (id === 'muster') ['cruiser', 'frigate'].forEach((t, k) => { const d = this.add(t, 'ally', s.world(V(-260, 20, k ? 190 : -190)), s.yaw); d.def = { ...d.def, style: k ? 'chaser' : 'broadside' }; d.mod.dmg = 0.8; d.ttl = 50; d.throttle = 1; d.speed = 300; d.wing = V(-160, 0, k ? 190 : -190); this.fx.ring(d.pos, BLUE, 240, 0.9); });
@@ -254,12 +277,12 @@ export class Game {
 
   // ---- AI ----------------------------------------------------------------------------------------
   pick(s) {
-    let best = null, bs = this.free && !s.scripted && !s.called ? (s.target ? 2300 : 1350) + s.r : 1e9; for (const o of this.ships) if (this.hostile(s, o)) { let d = o.pos.distanceTo(s.pos); if (o.isPlayer) d *= 0.75; if (o.def.style === 'haul') d *= 0.7; if (o.type === 'dart') d *= 1.4; if (this.sealed(o)) d += 3000; if (d < bs) { bs = d; best = o; } } return best;
+    let best = null, bs = this.free && !s.scripted && !s.called ? (s.target ? 2300 : 1350) + s.r : 1e9; for (const o of this.ships) if (this.hostile(s, o)) { let d = o.pos.distanceTo(s.pos); if (o.isPlayer) d = o.fx.paper > 0 ? d + 3000 : d * 0.75; if (o.decoy) d *= 0.4; if (o.def.style === 'haul') d *= 0.7; if (o.type === 'dart') d *= 1.4; if (this.sealed(o)) d += 3000; if (d < bs) { bs = d; best = o; } } return best;
   }
   // Bend a heading away from rocks, hulls and the edge of the zone.
   avoid(s, dir) {
     for (const r of this.world.rocks) { t1.subVectors(s.pos, r.p); const c = t1.length() - r.r - s.r; if (c < 130) dir.addScaledVector(t1.normalize(), (130 - Math.max(0, c)) / 90); }
-    for (const o of this.ships) if (o !== s && !o.dead && o.r > 20 && o.type !== 'gate') { t1.subVectors(s.pos, o.pos); const c = t1.length() - o.r - s.r; if (c < 70) dir.addScaledVector(t1.normalize(), (70 - Math.max(0, c)) / 70); }
+    for (const o of this.ships) if (o !== s && !o.dead && o.r > 20 && !OPEN.has(o.type)) { t1.subVectors(s.pos, o.pos); const c = t1.length() - o.r - s.r; if (c < 70) dir.addScaledVector(t1.normalize(), (70 - Math.max(0, c)) / 70); }
     if (s.pos.length() > this.arena * 0.93) dir.addScaledVector(t1.copy(s.pos).normalize(), -1.5); return dir.normalize();
   }
   // Auto helm: flies the ship the way its guns like it, and hands over the moment the captain steers.
@@ -276,7 +299,7 @@ export class Game {
       if (nose) { if (d < t.r + s.r + 150) { s.peel = 2.4; s.way.copy(s.pos).addScaledVector(s.fwd, 420).add(V(rnd(260), rnd(90), rnd(260))); } if (s.peel > 0) { s.peel -= dt; dir.subVectors(s.way, s.pos); } thr = s.peel > 0 ? 1 : d > 500 ? 0.9 : 0.6; }
       else { const R = 300 + t.r + s.r * 0.6; if (d > R * 1.7 || gap) thr = d > R * 1.4 ? 1 : 0.4; else { s.spin ||= s.local(t.pos).z > 0 ? 1 : -1; const tan = V(-dir.z, 0, dir.x).normalize().multiplyScalar(-s.spin); if (tan.dot(s.fwd) < -0.3) { s.spin *= -1; tan.negate(); } dir.normalize().multiplyScalar(Math.max(-0.7, Math.min(0.7, (d - R) / 240))).add(tan); dir.y *= 0.6; thr = 0.7; } }
     } else if (this.free && this.marker && this.set) { dir.subVectors(this.marker.pos, s.pos); const d = dir.length() - this.marker.r; if (d < 230) { this.set = false; const n = this.marker; this.marker = null; s.cruise = false; s.throttle = 0; this.hooks.warn?.(`Arrived: ${n.name || n.def.name}`); return I; } dir.normalize(); const on = dir.dot(s.fwd) > 0.97; if (!s.cruise && on && d > 1500 && s.lastHit > 4) s.cruise = true; if (s.cruise && d < 520) s.cruise = false; thr = d > 420 ? 1 : 0.5; }
-    else if (this.free && !this.marker) return I;
+    else if (this.free && (!this.marker || this.race)) return I;
     else if (this.marker) { dir.subVectors(this.marker.pos, s.pos); const d = dir.length() - this.marker.r; if (d < 230) { thr = 0; dir.copy(s.fwd); } else thr = d > 600 ? 1 : 0.6; dir.y *= 0.8; }
     else { dir.copy(s.fwd); dir.y *= 0.4; thr = 0.4; }
     if (dir.lengthSq() < 1e-4) dir.copy(s.fwd); this.avoid(s, dir.normalize()); I.yaw = clamp(wrap(Math.atan2(-dir.z, dir.x) - s.yaw) * 2.6, -1, 1); I.pitch = clamp((Math.asin(clamp(dir.y, -1, 1)) - s.pitch) * 2.6, -1, 1);
@@ -342,7 +365,7 @@ export class Game {
       for (const [k, c] of STATUS) if (s.fx[k] > 0 && Math.random() < dt * 14) this.fx.part(s.world(V(rnd(0.7), rnd(0.7), rnd(0.7)).multiply(s.ext)), V(rnd(6), 9, rnd(6)), c, 4 + s.r * 0.1, 0.7, { a: 0.8 });
       s.lastHit += dt; const rg = s.shMax * (s.isPlayer ? 0.022 : 0.012) * s.lvl('shields') * (s.lastHit > 6 ? 3 : 1); s.sh = s.sh.map(v => Math.min(s.shMax, v + rg * dt));
       if (s.fx.crews > 0) s.hull = Math.min(s.hullMax, s.hull + s.hullMax * 0.055 * dt); else if (s.isPlayer && s.lastHit > 6) s.hull = Math.min(s.hullMax, s.hull + s.hullMax * 0.006 * dt);
-      s.sync(dt); s.shell.tick(dt, s.fx.aegis > 0 ? 0.6 : s.fx.surge > 0 ? 0.7 : 0);
+      s.sync(dt); s.shell.tick(dt, s.fx.wall > 0 ? 0.9 : s.fx.aegis > 0 ? 0.6 : s.fx.surge > 0 ? 0.7 : 0);
       for (const o of s.spins) o.rotation[o.userData.spin[0]] += o.userData.spin[1] * dt;
       if (s.def.dock && !p.dead && s.side === 'ally' && p.lastHit > 4 && p.pos.distanceTo(s.pos) < s.r + 380 && p.hull < p.hullMax) { p.hull = Math.min(p.hullMax, p.hull + p.hullMax * 0.05 * dt); if (!p.docked) { p.docked = true; this.hooks.warn?.('Dock crews repairing the hull'); } if (Math.random() < dt * 8) this.fx.part(p.world(V(rnd(0.7), 0.4, rnd(0.7)).multiply(p.ext)), V(rnd(5), 6, rnd(5)), TEAL, 6, 0.8); } else if (p.hull >= p.hullMax) p.docked = false;
       if (s.type === 'yard' && Math.random() < dt * 5) { const q = s.world(V(rnd(28), 6, rnd(14))); for (let i = 0; i < 9; i++) this.fx.part(q, V(rnd(16), rnd(16), rnd(16)), GOLD, 2.2, 0.6); this.fx.part(q, V(), NOVA, 22, 0.12); }
@@ -351,14 +374,15 @@ export class Game {
       if (s.hull > s.hullMax * 0.85) s.wounds.length = 0; for (const w of s.wounds) if (Math.random() < dt * 16) { const q = s.world(w.p), u = s.vel.clone().multiplyScalar(0.5).add(V(rnd(5), 4, rnd(5))); this.fx.part(q, u, EMBER, 5 + s.r * 0.07, 0.7, { grow: s.r * 0.06, a: 0.7 }); if (Math.random() < 0.3) this.fx.part(q, u.clone().add(V(rnd(30), rnd(30), rnd(30))), GOLD, 2.2, 0.8); }
     }
     // Hulls push apart rather than overlap.
-    for (let i = 0; i < this.ships.length; i++) for (let j = i + 1; j < this.ships.length; j++) { const a = this.ships[i], b = this.ships[j]; if (a.dead || b.dead || a.boss || b.boss || a.type === 'gate' || b.type === 'gate') continue; t1.subVectors(a.pos, b.pos); const d = t1.length(), m = (a.r + b.r) * 0.72; if (d < m) { t1.divideScalar(d || 1); const wa = b.r / (a.r + b.r), k = (m - d) * Math.min(1, dt * 5); if (a.def.speed) a.pos.addScaledVector(t1, k * wa); if (b.def.speed) b.pos.addScaledVector(t1, -k * (1 - wa)); } }
-    if (this.free) { this.work(dt); if (!this.warping) this.event(dt); } this.shotsTick(dt); this.sweepTick(dt); this.ships = this.ships.filter(s => !s.dead || s.isPlayer); this.script(dt);
+    for (let i = 0; i < this.ships.length; i++) for (let j = i + 1; j < this.ships.length; j++) { const a = this.ships[i], b = this.ships[j]; if (a.dead || b.dead || a.boss || b.boss || OPEN.has(a.type) || OPEN.has(b.type) || a.decoy || b.decoy) continue; t1.subVectors(a.pos, b.pos); const d = t1.length(), m = (a.r + b.r) * 0.72; if (d < m) { t1.divideScalar(d || 1); const wa = b.r / (a.r + b.r), k = (m - d) * Math.min(1, dt * 5); if (a.def.speed) a.pos.addScaledVector(t1, k * wa); if (b.def.speed) b.pos.addScaledVector(t1, -k * (1 - wa)); } }
+    if (this.free) { this.work(dt); this.raceTick(dt); if (!this.warping && !this.race) this.event(dt); } this.shotsTick(dt); this.sweepTick(dt); this.ships = this.ships.filter(s => !s.dead || s.isPlayer); this.script(dt);
   }
   pilot(s, dt) {
     let I = this.input; if (I.yaw || I.pitch) s.hands = 2.2; else s.hands = (s.hands || 0) - dt; s.handsThr = (s.handsThr || 0) - dt; if (this.warping) I = { yaw: 0, pitch: clamp(-s.pitch * 3, -1, 1) }; else if (this.inside || (this.helm && !(s.hands > 0))) I = this.autohelm(s, dt); if (this.inside) this.crewFight(s, dt);
     const T = s.def.turn * s.mod.speed * s.lvl('engines') * (s.fx.kick > 0 ? 1.7 : 1) * (s.cruise ? 0.55 : 1) * (0.55 + 0.45 * Math.min(1, s.throttle * 2));
     s.turnRate = (s.turnRate || 0) + (I.yaw * T - (s.turnRate || 0)) * Math.min(1, dt * 3.5); s.yaw += s.turnRate * dt;
     s.pRate = (s.pRate || 0) + (I.pitch * T * 0.65 - (s.pRate || 0)) * Math.min(1, dt * 3.5); s.pitch = clamp(s.pitch + s.pRate * dt, -0.85, 0.85); if (!I.pitch) s.pitch *= 1 - Math.min(1, dt * 0.12);
+    s.pastT = (s.pastT || 0) - dt; if (s.pastT <= 0) { s.pastT = 0.5; (s.past ||= []).push({ hull: s.hull, sh: [...s.sh] }); if (s.past.length > 16) s.past.shift(); }
     s.energy = Math.min(100, s.energy + dt * (5 + s.power.guns * 0.09)); s.novaCd -= dt; for (const k in s.cd) if (s.cd[k] > 0) s.cd[k] -= dt;
     if (s.cruise && s.lastHit < 0.5) { s.cruise = false; this.hooks.warn?.('Cruise dropped: under fire'); }
     if (s.target && (!this.hostile(s, s.target) || (this.free && s.target.pos.distanceTo(s.pos) > 2200))) s.target = null; if (!s.target && this.foes().length) this.cycle();
