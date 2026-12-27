@@ -12,19 +12,19 @@
 <div id="load"><h1>Heliopause</h1><div class="bar"><i id="loadbar"></i></div><p id="loadmsg">Fuelling the fleet</p></div>
 
 <main id="hangar" hidden>
-  <header><h1>Heliopause</h1><p>The Ember Tithe are stealing stars. Take a ship and stop them.</p></header>
+  <header><h1>Heliopause</h1><p>The Ember Tithe are stealing stars. Take a ship and stop them.</p><p id="rank"></p></header>
   <section id="missions" aria-label="Missions"></section>
-  <aside id="dossier"><p id="rank"></p><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p><div id="shipbtns"><button id="bedit">Edit design</button><button id="bpaint">Paint</button></div>
+  <aside id="dossier"><h2 id="sname"></h2><p id="scls"></p><p id="sblurb"></p><div id="sstats"></div><p id="ssig"></p><div id="shipbtns"><button id="bedit">Edit design</button><button id="bpaint">Paint</button></div>
     <h3>Refit <span id="purse"></span></h3><div id="refit"></div></aside>
   <footer><div id="fleet" role="group" aria-label="Choose a ship"></div>
-    <div id="go"><div id="diff" role="group" aria-label="Difficulty"></div><button id="launch">Launch</button><button id="gfx"></button></div></footer>
+    <div id="go"><button id="launch">Launch</button><button id="bprefs">Settings</button></div></footer>
 </main>
 
 <section id="studio" hidden aria-label="Studio"><header><h2 id="stitle"></h2><input id="sname2" maxlength="22" aria-label="Ship name" autocomplete="off" spellcheck="false"><button id="sdone">Done</button></header><div id="stabs"></div><div id="sbody"></div><div id="smore"></div></section>
 
 <div id="hud" hidden>
   <div id="marks"></div><div id="nums"></div><div id="hurt"></div>
-  <div id="objective"><b id="goal"></b><span id="protect"></span><span id="track"></span></div>
+  <div id="objective"><b id="goal"></b><span id="protect"></span><span id="track"></span><div id="guide" hidden><div id="gdots"></div><b></b><button id="gskip" aria-label="Hide first steps">Hide</button></div></div>
   <div id="target"><canvas id="tcv" width="220" height="220"></canvas><div><b id="tname"></b><small id="tcls"></small><div class="hp foe"><i id="thull"></i></div><small id="tinfo"></small></div></div>
   <div id="comms" aria-live="polite"><b></b><p></p></div>
   <div id="warn" role="status"></div>
@@ -35,16 +35,17 @@
   <canvas id="radar" width="300" height="300" aria-label="Radar"></canvas>
   <button id="prompt" hidden><kbd>F</kbd><span></span><i></i></button>
   <div id="stick"><i></i></div>
-  <div id="tbtn"><button id="bwalk">Walk ship<small>L</small></button><button id="bfoes">Call ships<small>K</small></button><button id="bhelm" aria-pressed="true">Auto helm</button><button id="bwarp">Warp</button><button id="bcourse">Course<small>N</small></button><button id="bcruise">Cruise</button><button id="bnext">Next target</button></div>
+  <div id="tbtn" role="group" aria-label="Ship controls"><button id="bwalk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2a2 2 0 100-4 2 2 0 000 4M12 9v6M12 9.5L7.5 13M12 9.5l4.5 3.5M12 15l-3.5 6.5M12 15l3.5 6.5"/></svg><span>Walk ship</span><kbd>L</kbd></button><button id="bfoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M12 6.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11M12 12h.01"/></svg><span>Call ships</span><kbd>K</kbd></button><button id="bhelm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16 8 8 0 000-16M12 9.4a2.6 2.6 0 100 5.2 2.6 2.6 0 000-5.2M12 1.8v7.6M12 14.6v7.6M1.8 12h7.6M14.6 12h7.6"/></svg><span>Auto helm</span><kbd>T</kbd></button><button id="bwarp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20a2 2 0 100-4 2 2 0 000 4M10.5 9a2 2 0 100-4 2 2 0 000 4M19 13.5a2 2 0 100-4 2 2 0 000 4M6 16.2l3.6-7.4M12.4 7.8l4.8 2.8"/></svg><span>Star chart</span><kbd>J</kbd></button><button id="bcourse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V3M6 4h12l-3.5 4L18 12H6"/></svg><span>Course</span><kbd>N</kbd></button><button id="bcruise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l7 6-7 6M11 6l7 6-7 6"/></svg><span>Cruise</span><kbd>R</kbd></button><button id="bnext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9.5v5M9.5 12h5"/></svg><span>Target</span><kbd>Tab</kbd></button></div>
   <div id="walk" hidden><i id="dot"></i><div id="wtop"><b id="wroom"></b><span id="wstat"></span></div><canvas id="dmap" width="416" height="176" aria-label="Deck map"></canvas><button id="wsit">Back to the chair<small>L</small></button></div>
-  <div id="top"><button id="bcam">Camera: target</button><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
+  <div id="top"><button id="bcam" aria-label="Camera follows the target" title="Camera follows the target"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-2.5h6L17 7h4v12H3zM12 9.5a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8"/></svg></button><button id="bmute" aria-label="Sound on" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16 9a4.2 4.2 0 010 6M18.6 6.4a8 8 0 010 11.2"/></svg></button><button id="bset" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M15.5 4.6v4.8M4 12h2M11 12h9M8.5 9.6v4.8M4 17h10M19 17h1M16.5 14.6v4.8"/></svg></button><button id="bpause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg></button></div>
 </div>
 
 <div id="flash"></div>
 <div id="busy" hidden><p></p><div class="bar"><i></i></div></div>
 <div id="lost" hidden><p>The graphics driver stopped. Your progress is saved.</p><button onclick="location.reload()">Restart in light mode</button></div>
-<dialog id="chart" aria-label="Star chart"><h2>Star chart</h2><div class="map"></div><div id="cinfo"><div><b></b><p></p></div><button id="cgo">Warp</button><button id="cclose">Close</button></div></dialog>
-<dialog id="summon" aria-label="Call in ships"><h2>Call in ships</h2><div id="stype"><button id="sfoe">Enemies</button><button id="sfri">Friends</button></div><div id="slist"></div><p id="snote"></p><div class="row"><button id="sgo">Call in</button><button id="sclear">Send all away</button><button id="sclose">Close</button></div></dialog>
+<dialog id="chart" tabindex="-1" aria-label="Star chart"><h2>Star chart</h2><div class="map"></div><div id="cinfo"><div><b></b><p></p></div><button id="cgo">Warp</button><button id="cclose">Close</button></div></dialog>
+<dialog id="summon" tabindex="-1" aria-label="Call in ships"><h2>Call in ships</h2><div id="stype"><button id="sfoe">Enemies</button><button id="sfri">Friends</button></div><div id="slist"></div><p id="snote"></p><div class="row"><button id="sgo">Call in</button><button id="sclear">Send all away</button><button id="sclose">Close</button></div></dialog>
+<dialog id="prefs" tabindex="-1" aria-label="Settings"><h2>Settings</h2><div id="pbody"></div><div class="row"><button id="pdone">Done</button></div></dialog>
 <dialog id="dlg"><h2></h2><div class="body"></div><div class="row"></div></dialog>
 <script type="module" src="js/main.js"></script>
 </body></html>

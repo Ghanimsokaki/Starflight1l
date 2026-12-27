@@ -112,7 +112,7 @@ export class Game {
   }
   // Enemies (or friends) the captain asked for. Called foes know where you are.
   call(types, side = 'foe', dist = 1150) {
-    const p = this.player, base = Math.random() * 6.28, out = []; types.forEach((t, i) => { const a = base + (i - (types.length - 1) / 2) * 0.2, q = p.pos.clone().add(V(Math.cos(a) * dist, rnd(110), Math.sin(a) * dist)); if (q.length() > this.arena * 0.96) q.setLength(this.arena * 0.96); const s = this.add(t, side, q, Math.atan2(q.z - p.pos.z, p.pos.x - q.x)); s.throttle = 0.9; s.called = true; const inb = p.pos.clone().sub(q).normalize(); s.pos.addScaledVector(inb, -760); s.push = inb.multiplyScalar(1520 + i * 90); if (side === 'foe') { s.target = p; s.home = q.clone(); if (t === 'throne') for (let k = 0; k < 4; k++) { const an = this.add('anchor', 'foe', q.clone(), 0); an.boss = s; an.k = k; an.called = true; } } else { s.def = { ...s.def, style: ['scout', 'frigate', 'zenith', 'umbra', 'solstice'].includes(t) ? 'chaser' : 'broadside' }; s.mod.dmg = 0.42; s.wing = V(-150 - 60 * (i % 3), rnd(30), (i % 2 ? 1 : -1) * (150 + 70 * i)); } this.fx.ring(s.pos, s.tint, s.r * 5, 0.9, false); this.fx.beam(s.pos.clone(), q.clone(), s.tint, s.r * 0.5, 0.55); out.push(s); }); return out;
+    const p = this.player, base = Math.random() * 6.28, out = []; types.forEach((t, i) => { const a = base + (i - (types.length - 1) / 2) * 0.2, q = p.pos.clone().add(V(Math.cos(a) * dist, rnd(110), Math.sin(a) * dist)); if (q.length() > this.arena * 0.96) q.setLength(this.arena * 0.96); const s = this.add(t, side, q, Math.atan2(q.z - p.pos.z, p.pos.x - q.x)); s.throttle = 0.9; s.called = true; const inb = p.pos.clone().sub(q).normalize(); s.pos.addScaledVector(inb, -760); s.push = inb.multiplyScalar(1520 + i * 90); if (side === 'foe') { s.target = p; s.home = q.clone(); if (t === 'throne') for (let k = 0; k < 4; k++) { const an = this.add('anchor', 'foe', q.clone(), 0); an.boss = s; an.k = k; an.called = true; } } else { s.def = { ...s.def, style: ['scout', 'frigate', 'zenith', 'umbra', 'solstice'].includes(t) ? 'chaser' : 'broadside' }; s.mod.dmg = 0.42; s.wing = V(-150 - 60 * (i % 3), rnd(30), (i % 2 ? 1 : -1) * (150 + 70 * i)); } this.fx.ring(s.pos, s.tint, s.r * 2.2, 0.5, false); this.fx.beam(s.pos.clone(), q.clone(), s.tint, s.r * 0.4, 0.5); out.push(s); }); return out;
   }
   dismiss() { let n = 0; for (const s of [...this.ships]) if (s.called && !s.dead) { this.fx.ring(s.pos, s.tint, s.r * 3, 0.6, false); s.dead = true; this.remove(s); n++; } this.ships = this.ships.filter(s => !s.dead || s.isPlayer); if (this.player.target?.dead) this.player.target = null; return n; }
   // Things that happen in open space whether or not you went looking.
@@ -157,7 +157,7 @@ export class Game {
     const base = deg * D - this.player.yaw;
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * 0.16, p = this.player.pos.clone().add(V(Math.cos(a) * dist, rnd(130), Math.sin(a) * dist)); if (p.length() > this.arena * 0.92) p.setLength(this.arena * 0.92);
-      const s = this.add(type, 'foe', p, Math.atan2(p.z - this.player.pos.z, -(p.x - this.player.pos.x))); s.throttle = 0.8; s.scripted = true; this.fx.ring(p, EMBER, s.r * 2.6, 0.8, false); this.fx.burst(p, EMBER, 16, s.r * 2, s.r * 0.5, 0.8, { drag: 2 });
+      const s = this.add(type, 'foe', p, Math.atan2(p.z - this.player.pos.z, -(p.x - this.player.pos.x))); s.throttle = 0.8; s.scripted = true; this.fx.ring(p, s.tint, s.r * 1.7, 0.5, false); this.fx.burst(p, EMBER, 16, s.r * 2, s.r * 0.5, 0.8, { drag: 2 });
       if (type === 'throne') for (let k = 0; k < 4; k++) { const an = this.add('anchor', 'foe', p.clone(), 0); an.boss = s; an.k = k; }
     }
   }
@@ -175,9 +175,9 @@ export class Game {
     tgt.hull -= hull; tgt.lastHit = 0; const p = tgt.world(dir.multiply(tgt.ext).multiplyScalar(0.6));
     const vol = clamp(1 - p.distanceTo(this.player.pos) / 1800, 0, 1);
     if (!quiet) { if (sh > 0) audio.play('shield', vol * 0.8); else { if (amt > 14 && tgt.r > 20 && Math.random() < 0.5) { tgt.wounds.push({ p: tgt.local(p), n: 0 }); if (tgt.wounds.length > 7) tgt.wounds.shift(); } audio.play('hull', vol * 0.7); this.fx.burst(p, GOLD, 9, 60, 5, 0.7, { drag: 1 }); this.fx.burst(p, EMBER, 4, 20, 14, 0.9, { grow: 14, a: 0.6 }); } }
-    if (src?.isPlayer) { this.dealt += amt; if (!quiet) this.hooks.number?.(p, Math.round(amt), sh > 0 ? 'sh' : 'hu'); }
+    if (src?.isPlayer) { this.dealt += amt; if (!quiet) this.hooks.number?.(p, amt, sh > 0 ? 'sh' : 'hu', tgt); }
     if (tgt.isPlayer) this.taken = (this.taken || 0) + hull + (amt - hull > 0 ? (amt - hull) * 0.4 : 0);
-    if (tgt.isPlayer && !quiet) { this.fx.shake = Math.min(1, this.fx.shake + amt / 300); this.hooks.hurt?.(f); }
+    if (tgt.isPlayer && !quiet) { this.fx.shake = Math.min(1, this.fx.shake + amt / 300); this.hooks.hurt?.(f, amt / tgt.hullMax); }
     if (src && !tgt.isPlayer && this.hostile(tgt, src) && Math.random() < 0.15) tgt.target = src;
     if (pw && !this.sealed(tgt)) this.effect(src, tgt, amt, pw);
     if (tgt.hull <= 0) this.kill(tgt, src);
@@ -204,7 +204,7 @@ export class Game {
     s.dead = true; s.hull = 0; const big = s.r > 110 || s.type === 'throne', c = s.tint, vol = clamp(1.1 - s.pos.distanceTo(this.player.pos) / 2500, 0, 1);
     this.fx.explode(s.pos, s.r * (big ? 0.8 : 1), c, big); audio.play(big ? 'bigboom' : 'boom', vol); if (vol > 0.5) this.fx.shake = Math.min(1, this.fx.shake + s.r / 160);
     if (s.type === 'throne') { for (let i = 1; i < 9; i++) this.later(i * 0.35, () => { this.fx.explode(s.pos.clone().add(V(rnd(160), rnd(80), rnd(160))), 50, i % 2 ? GOLD : EMBER); audio.play('boom', 0.9); }); this.sweep = null; for (const a of this.ships) if (a.type === 'anchor' && !a.dead) this.kill(a); }
-    if (s.side === 'foe') { this.pay += Math.round((s.called ? 0.5 : 1) * (s.def.pay || 0) * (0.7 + 0.3 * this.diff)); this.kills++; if (this.free) this.hooks.kill?.(s); }
+    if (s.side === 'foe') { this.pay += Math.round((s.called ? 0.5 : 1) * (s.def.pay || 0) * (0.7 + 0.3 * this.diff)); this.kills++; this.hooks.slain?.(s, Math.round((s.called ? 0.5 : 1) * (s.def.pay || 0) * (0.7 + 0.3 * this.diff)), src); if (this.free) this.hooks.kill?.(s); }
     for (const o of this.ships) if (o !== s && !o.dead && o.pos.distanceTo(s.pos) < s.r * 1.8 && s.r > 40 && o.side !== s.side) this.hit(o, s.def.hull * 0.08, s.pos, 'blast');
     if (s.isPlayer) s.obj.visible = false; else this.remove(s);
     if (this.player.target === s) { this.player.target = null; this.cycle(); }

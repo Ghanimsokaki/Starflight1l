@@ -32,7 +32,9 @@ Every ship has its own colours, surface pattern, gun power and special ability. 
 
 Paint, pictures and designs are kept in the browser on your device.
 
-**Graphics** are chosen for your device, from light to high. Change them under the launch button.
+**First steps.** A short guide in the corner teaches one thing at a time: steering, docking, contracts, fighting, walking your ship and warping. Hide it at any time, or bring it back in Settings.
+
+**Settings** (on the title screen, in the top bar and in the pause menu) hold enemy strength, music and effects volume, look speed, camera shake, damage numbers and graphics. Graphics are chosen for your device unless you pick a level. You can also copy your progress as a save code and load it in another browser.
 
 | Key | Action |
 | --- | --- |
@@ -51,7 +53,7 @@ Paint, pictures and designs are kept in the browser on your device.
 | Z X C V B | Power to weapons, shields, engines, systems, or balanced |
 | Y, left Ctrl | Autofire on/off, fire by hand |
 | G, drag, wheel | Camera mode, look, zoom |
-| M, Esc | Mute, pause |
+| M, Esc, H | Mute, pause, how to play |
 
 **How to win:** turn side-on so all lances bear, wear down one shield facing, then put a Nova through the gap.
 
@@ -70,6 +72,7 @@ Paint, pictures and designs are kept in the browser on your device.
 - `js/warp.js`: the warp corridor
 - `js/sim.js`: flight, weapons, shields, AI and the mission runner
 - `js/fx.js`, `js/world.js`, `js/audio.js`: effects, space backdrops, synthesised sound
+- `js/prefs.js`: settings, save codes, the first steps guide
 - `js/hud.js`, `js/main.js`: interface, input, camera, hangar
 - `assets/ships/`: the six fleet models, after `tools/polish.py`
 - `assets/sky/`, `assets/world/`, `assets/ui/`: skies, planets and ship pictures, painted ahead of time by `tools/bake.mjs` and `tools/portraits.mjs`
