@@ -1,6 +1,6 @@
 # Heliopause
 
-A 3D starship combat game for the browser. You captain one of eighteen starships against the Ember Tithe, who cage dying stars and burn them.
+A 3D starship combat game for the browser. You captain one of twenty-four starships against the Ember Tithe, who cage dying stars and burn them.
 
 It is an original game in the tactical starship genre: its story, enemy fleet, interface, sounds and missions were made for this project.
 
@@ -16,9 +16,9 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 **Controls set themselves.** Touch, keyboard and mouse, or a gamepad: the game follows whatever you last used. Auto helm flies the ship until you steer, and takes over again when you let go. Press T to switch it off.
 
-**Explore the Reach** is an open world: twelve star systems and the open space between them. Fly anywhere, dock at stations for contracts, ships and refits, scan what you find, survey worlds, and pick your own fights. Set out from the title screen; there is no mission to choose. Story battles are offered at docks.
+**Explore the Reach** is an open world: sixteen star systems, fifty-nine worlds and the open space between them. Fly anywhere, dock at stations for contracts, ships and refits, scan what you find, survey worlds, and pick your own fights. Set out from the title screen; there is no mission to choose. Story battles are offered at docks.
 
-Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, and so on.
+Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, Cetus swallows small ships whole, and so on.
 
 **Walk your ship.** Press L to leave the captain's chair and explore in first person: bridge, cabin, garden, workshop, cargo hold and engine room. The crew flies and fights while you are away. Heavy hits break things inside; go and fix them.
 
@@ -26,7 +26,7 @@ Every ship has its own colours, surface pattern, gun power and special ability. 
 
 **Call in ships.** Press K to bring in any enemies you like, or friends to fly with you. Distress calls and wanted ships also turn up on their own.
 
-**Paint shop.** Press Paint on any ship to pick a texture (the original look, 24 patterns, or a picture of your own), your own colours, light colour and finish.
+**Paint shop.** Press Paint on any ship to pick a texture (the original look, 30 patterns, or a picture of your own), your own colours, light colour and finish.
 
 **Shipyard.** Press Build a ship to design your own from hulls, wings, engines, noses, bridges and fittings. Choose its guns, gun power, special ability and strengths, then fly it. Share codes let friends load your design.
 
@@ -62,19 +62,22 @@ Paint, pictures and designs are kept in the browser on your device.
 - `js/data.js`: every ship, weapon, ability, upgrade and mission. Change balance or add missions here.
 - `js/foes.js`: the enemy ships, built in code
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
-- `js/ships.js`: the six newer fleet ships, scavengers and civilian traffic
+- `js/ships.js`: the eighteen fleet ships built in code, scavengers and civilian traffic
 - `js/liveries.js`: each ship's paint, pattern, glow and gun power
 - `js/deck.js`: the inside of the ship, its crew and walking
 - `js/builder.js`: shipyard parts and the code that turns a design into a ship
 - `js/skins.js`, `js/studio.js`: materials for a paint job, and the studio screen
 - `js/gfx.js`: picks the graphics level
-- `js/materials.js`: procedural hull plating, wear and windows
+- `js/materials.js`: hull plating, rock, wear and windows, read from the baked sheets in `assets/fx/`
 - `js/warp.js`: the warp corridor
 - `js/sim.js`: flight, weapons, shields, AI and the mission runner
-- `js/fx.js`, `js/world.js`, `js/audio.js`: effects, space backdrops, synthesised sound
+- `js/fx.js`: explosions, smoke, sparks, beams, shields and shockwaves
+- `js/world.js`, `js/audio.js`: skies, suns, planets and asteroids; synthesised sound
 - `js/prefs.js`: settings, save codes, the first steps guide
 - `js/hud.js`, `js/main.js`: interface, input, camera, hangar
 - `assets/ships/`: the six fleet models, after `tools/polish.py`
 - `assets/sky/`, `assets/world/`, `assets/ui/`: skies, planets and ship pictures, painted ahead of time by `tools/bake.mjs` and `tools/portraits.mjs`
+- `assets/fx/`: explosion sheets from a fluid simulation (`tools/fire.py`), and hull, rock and effect sheets (`tools/surfaces.py`)
+- `tools/pack.py`, `tools/pack-ui.py`: compress what those tools draw
 - `tools/polish.py`: adds surface detail and baked shading to a ship model
 - `vendor/three/`: three.js r170 (MIT licence)

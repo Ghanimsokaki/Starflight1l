@@ -38,8 +38,20 @@ export const LIVERY = {
     pattern: 'float u=p.y+2.4-abs(p.z)*.16;m=edge(-u);vec2 q=vec2(p.x*.32,abs(p.z)*.32);vec2 i=floor(q),f=fract(q)-.5;t=edge(.16-length(f*vec2(1.,1.5)))*step(.35,h3(vec3(i,2.)))*(1.-m);' },              // kingfisher
   bastion: { A: 0x7d8a52, B: 0x2f3328, C: 0xe2c044, glow: 0xd8ff5a, metal: 0.4, rough: 0.6, power: ['Suppress', 'Targets hit back a quarter weaker', 'weaken'],
     pattern: 'vec2 q=vec2(p.x,p.z+p.y)*.11,i=floor(q);m=step(.55,h3(vec3(i,6.)));float h=fract((p.x+p.z)*.12);t=edge(h-.5)*step(.9,h3(vec3(floor(p.x*.04),floor(p.z*.06),4.)));' },                         // mason blocks
+  gnomon: { A: 0x474b55, B: 0xd9b45a, C: 0xfff0b8, glow: 0xffdf7a, metal: 0.7, rough: 0.34, power: ['Toll', 'Every eighth hit rings out for five times the damage', 'toll'],
+    pattern: 'float a=atan(p.z,p.x+34.),r=length(p.xz+vec2(34.,0.));float h=abs(fract(a*3.82+.5)-.5)*r*.26;m=edge(.16-h);t=edge(.4-abs(r-52.))+edge(.09-abs(fract(p.y*.12)-.5))*step(7.,p.y);' },                   // hour lines
+  parhelion: { A: 0xf4f6ff, B: 0x74c8ff, C: 0xff9ad2, glow: 0xdfefff, metal: 0.95, rough: 0.1, sheen: 1, power: ['Dazzle', 'Blinded targets miss one shot in three', 'dazzle'],
+    pattern: 'float r=length(p.yz);float q=r*.12-p.x*.02;m=smoothstep(.35,.5,abs(fract(q)-.5));t=smoothstep(.42,.5,abs(fract(q+.22)-.5))*.8;' },                                                              // halo rings
+  penumbra: { A: 0x35123f, B: 0xe8502a, C: 0xffd0a0, glow: 0xff6e48, metal: 0.55, rough: 0.28, sheen: 0.4, power: ['Corrode', 'Eats away shields and stops them coming back', 'rust'],
+    pattern: 'float r=length(p.xz-vec2(9.,0.));m=smoothstep(29.,24.,r+n3(p*.16)*5.);m*=edge(length(p.xz-vec2(12.,0.))-15.);t=edge(.35-abs(r-24.5-n3(p*.2)*2.));' },                                  // eclipse edge
+  syzygy: { A: 0xc9db3a, B: 0x1f4a52, C: 0xf6ffd8, glow: 0xc6ff4e, metal: 0.45, rough: 0.3, power: ['Tempo', 'Keep hitting and your guns fire up to twice as fast', 'tempo'],
+    pattern: 'float q=abs(fract(p.y*.09+.06*sin(p.x*.12))-.5);m=edge(q-.32);t=edge(.03-abs(q-.27))+edge(.05-abs(fract(atan(p.z,p.y)*1.9)-.5))*step(.5,m)*.8;' },                                              // orbits
+  borealis: { A: 0x0d3340, B: 0x3df0b0, C: 0xb67aff, glow: 0x5cffc0, metal: 0.5, rough: 0.24, sheen: 0.5, power: ['Volatile', 'Whatever you destroy goes off like a bomb', 'volatile'],
+    pattern: 'float w=n3(vec3(p.z*.09,p.x*.02,1.))*3.+n3(vec3(p.z*.3,0.,5.))*.8;float y=fract(p.x*.035+w*.5);m=smoothstep(.1,.5,y)*smoothstep(1.,.55,y);t=smoothstep(.55,.95,y)*smoothstep(1.,.95,y);m*=.6+.4*n3(vec3(p.z*1.6,p.x*.1,2.));' },   // curtains
+  cetus: { A: 0x274f78, B: 0xdfeaea, C: 0xf0a45e, glow: 0x74c4ff, metal: 0.3, rough: 0.42, power: ['Glean', 'Hits top up your energy, and kills pay a third more', 'glean'],
+    pattern: 'float b=p.y+7.+sin(p.x*.05)*3.+n3(p*.08)*5.;m=edge(-b);float g=fract(p.z*.3);m*=1.-edge(.1-abs(g-.5))*step(0.,p.x)*.7;vec2 q=p.xz*.22,i=floor(q),f=fract(q)-.5;float r=h3(vec3(i,9.));t=step(.78,r)*edge(.1+.25*(r-.78)-length(f+(r-.9)))*step(0.,b);' },   // countershading, scars and barnacles
 };
-const NAMES = { antisolar: 'Sunburst', scout: 'Chevrons', frigate: 'Flames', cruiser: 'Frost rings', carrier: 'Scales', battleship: 'Slashes', zenith: 'Racing stripe', equinox: 'Night and day', solstice: 'Patina', analemma: 'Mother of pearl', umbra: 'Night sky', daybreak: 'Filigree', almanac: 'Planks', vesperine: 'Dusk feathers', cartographer: 'Old map', nightingale: 'Petals', halcyon: 'Kingfisher', bastion: 'Stonework' };
+const NAMES = { antisolar: 'Sunburst', scout: 'Chevrons', frigate: 'Flames', cruiser: 'Frost rings', carrier: 'Scales', battleship: 'Slashes', zenith: 'Racing stripe', equinox: 'Night and day', solstice: 'Patina', analemma: 'Mother of pearl', umbra: 'Night sky', daybreak: 'Filigree', almanac: 'Planks', vesperine: 'Dusk feathers', cartographer: 'Old map', nightingale: 'Petals', halcyon: 'Kingfisher', bastion: 'Stonework', gnomon: 'Hour lines', parhelion: 'Halo', penumbra: 'Eclipse edge', syzygy: 'Orbits', borealis: 'Curtains', cetus: 'Whale' };
 // Every texture the paint shop offers: [label, pattern code].
 export const PATTERNS = { original: ['Original', null], plain: ['Plain', ''], ...Object.fromEntries(Object.keys(NAMES).map(k => [k, [NAMES[k], LIVERY[k].pattern]])),
   camo: ['Camouflage', 'float f=n3(p*.13)*.65+n3(p*.31+9.)*.35;m=smoothstep(.49,.5,f);t=smoothstep(.6,.61,n3(p*.16+31.)*.7+n3(p*.4)*.3);'],
@@ -70,5 +82,5 @@ export const sheenCode = n => n ? `{float sf=pow(1.-abs(dot(normalize(vViewPosit
 
 // Each Tithe ship burns its own colour: [deep, bright, stone].
 export const EMBERS = {
-  splinter: [0xff5a08, 0xffd060, 0x4a4143], thorn: [0xf01818, 0xff8a50, 0x4a3438], brand: [0xf0a000, 0xfff2a0, 0x4c4638], scythe: [0xd0107a, 0xff9ac8, 0x3e3346], maul: [0xff3a00, 0xffffe0, 0x55483e], cantor: [0x7a28ff, 0xd8b0ff, 0x39364c], censer: [0x10b050, 0xc8ff90, 0x38443c], spire: [0xff2a10, 0xffb040, 0x443a3a], anchor: [0xff8a10, 0xffe9a0, 0x4a4143], throne: [0xff4a08, 0xffc850, 0x3c3236],
+  splinter: [0xff5a08, 0xffd060, 0x4a4143], thorn: [0xf01818, 0xff8a50, 0x4a3438], brand: [0xf0a000, 0xfff2a0, 0x4c4638], scythe: [0xd0107a, 0xff9ac8, 0x3e3346], maul: [0xff3a00, 0xffffe0, 0x55483e], cantor: [0x7a28ff, 0xd8b0ff, 0x39364c], censer: [0x10b050, 0xc8ff90, 0x38443c], spire: [0xff2a10, 0xffb040, 0x443a3a], anchor: [0xff8a10, 0xffe9a0, 0x4a4143], throne: [0xff4a08, 0xffc850, 0x3c3236], flail: [0xff6a00, 0xfff0b0, 0x4e3a30], veil: [0x18a0d0, 0xa8f0ff, 0x2a323c],
 };

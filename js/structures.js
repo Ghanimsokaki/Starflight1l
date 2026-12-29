@@ -1,7 +1,7 @@
 // Stations, yards, gates and traffic. Built from simple parts, merged by material; groups with userData.spin turn slowly.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { plated, patch, shader, gfx, clock, NOISE, deadMat } from './materials.js';
+import { plated, patch, shader, gfx, clock, NOISE, deadMat, stoneMat } from './materials.js';
 import { foeModel } from './foes.js';
 const P = Math.PI, C = Math.cos, S = Math.sin;
 const glow = (c, i) => new (gfx.tier ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ color: 0, emissive: c, emissiveIntensity: i });
@@ -19,14 +19,14 @@ const RECIPES = {
   blue: () => plated({ color: 0x24478c, roughness: 0.42, metalness: 0.5 }, { cell: 6, tone: 0.16, depth: 0.1 }),
   rust: () => plated({ color: 0x6e5a4c, roughness: 0.65, metalness: 0.5 }, { cell: 14, tone: 0.14, depth: 0.06, wear: 0.7 }),
   cell: () => !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x17306e, side: THREE.DoubleSide }) : patch(new THREE.MeshStandardMaterial({ color: 0x0c1c4a, roughness: 0.18, metalness: 0.8, side: THREE.DoubleSide }), `
-    vec2 su=abs(vObjN.y)>.5?vObj.xz:vObj.xy;float sf=max(length(dFdx(su)),length(dFdy(su)));float s=max(seam(su/3.,vec2(3.),.08,sf),seam(su/12.,vec2(12.),.3,sf));diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.7*h3(vec3(floor(su/3.),1.))),vec3(.6,.62,.66),s);roughnessFactor+=s*.4;`),
+    vec2 su=abs(vObjN.y)>.5?vObj.xz:vObj.xy;float sf=max(length(dFdx(su)),length(dFdy(su)));float s=max(seam(su/3.,vec2(3.),.08,sf),seam(su/12.,vec2(12.),.3,sf));diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.7*h3(vec3(floor(su/3.),1.))),vec3(.6,.62,.66),s);roughnessShift=s*.4;`),
   grove: () => new (gfx.tier ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ color: 0x3f7a35, flatShading: true }),
   pane: () => new (gfx.tier ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ color: 0xbfe4ff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, ...(gfx.tier ? { roughness: 0.05, metalness: 0.3 } : {}) }),
-  stone: () => !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x6b5c52 }) : patch(new THREE.MeshStandardMaterial({ color: 0x75665b, roughness: 0.95, metalness: 0.05 }), 'vec3 q=vObj*.05;float a=n3(q*2.),b=n3(q*6.),c=n3(q*19.);H=(a*.9+b*.45+c*.2)*3.;diffuseColor.rgb*=(.45+.6*b)*(.75+.5*c);'),
+  stone: () => stoneMat(gfx.tier ? 0x85766b : 0x7b6c62, 0.011),
   beam: () => shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: {}, vertexShader: 'varying float d;varying vec3 n,v;void main(){d=abs(position.x)/526.;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying float d;varying vec3 n,v;void main(){float a=pow(max(0.,1.-d),1.6)*pow(abs(dot(n,v)),1.5)*.5;gl_FragColor=vec4(vec3(1.,.86,.6),a);}' }),
   warm: () => glow(0xffd29a, 2.2), cool: () => glow(0x9fd4ff, 2.4), red: () => glow(0xff3020, 3), gold: () => glow(0xffa040, 3),
   land: () => !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x3f6a35, emissive: 0x14260f }) : patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), `
-    float a=n3(vObj*.045)*.6+n3(vObj*.13)*.3+n3(vObj*.5)*.1;vec3 q=mix(vec3(.05,.2,.32),vec3(.16,.32,.1),smoothstep(.46,.49,a));q=mix(q,vec3(.33,.36,.17),smoothstep(.55,.64,a));q=mix(q,vec3(.55,.52,.46),smoothstep(.68,.74,a));diffuseColor.rgb=q;roughnessFactor=a<.47?.15:.9;H=max(a,.47)*3.;`,
+    float a=n3(vObj*.045)*.6+n3(vObj*.13)*.3+n3(vObj*.5)*.1;vec3 q=mix(vec3(.05,.2,.32),vec3(.16,.32,.1),smoothstep(.46,.49,a));q=mix(q,vec3(.33,.36,.17),smoothstep(.55,.64,a));q=mix(q,vec3(.55,.52,.46),smoothstep(.68,.74,a));diffuseColor.rgb=q;if(a<.47)roughnessShift=-.75;else{vec3 sl;vec4 r=tile(tR,vObj,vObjN,.012,sl);SL=sl;diffuseColor.rgb*=.5+.9*r.b;}`,
     'totalEmissiveRadiance+=diffuseColor.rgb*.28+vec3(1.,.75,.4)*step(.93,h3(floor(vObj*.7)))*step(.5,n3(vObj*.05+4.))*.9;'),
   film: () => shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: clock }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: NOISE + 'varying vec3 p;uniform float t;void main(){float r=length(p.yz)/92.;float n=n3(vec3(p.yz*.022,t*.3))*.7+n3(vec3(p.yz*.06,t*.6))*.3;float w=pow(n,2.)*smoothstep(1.,.55,r);gl_FragColor=vec4(mix(vec3(.1,.3,1.),vec3(.7,.95,1.),n)*(.3+w*1.5),w*.9);}'.replace('void main', 'vec2 C2(float a){return vec2(cos(a),sin(a));}void main') }),
@@ -160,4 +160,4 @@ export const STRUCT = {
   },
 };
 STRUCT.race = STRUCT.hoop;
-let cold; const coldRock = () => cold ||= !gfx.tier ? new THREE.MeshLambertMaterial({ color: 0x3a3634 }) : patch(new THREE.MeshStandardMaterial({ color: 0x4b4645, roughness: 0.8, metalness: 0.3 }), 'vec3 q=vObj*.12;float c=n3(q*3.),e=n3(q*11.);H=(c+e*.4)*.7;diffuseColor.rgb*=.35+.9*c;');
+let cold; const coldRock = () => cold ||= stoneMat(0x5b5655, 0.02, '', { roughness: 0.8, metalness: 0.3 });

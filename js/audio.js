@@ -32,6 +32,7 @@ export const audio = {
     else if (k === 'hull') { this.hiss(700, 90, 0.3, 0.35 * v); this.tone(120, 45, 0.25, 0.25 * v, 'square'); }
     else if (k === 'alarm') { this.tone(520, 520, 0.16, 0.08, 'square'); this.tone(390, 390, 0.2, 0.08, 'square', 0, 0.2); }
     else if (k === 'ability') { this.tone(330, 660, 0.35, 0.14, 'triangle', 1); this.tone(495, 990, 0.45, 0.09, 'sine', 1, 0.06); }
+    else if (k === 'toll') { for (const [m, a, d] of [[1, 0.16, 2.6], [2.01, 0.09, 1.9], [2.76, 0.06, 1.3], [5.4, 0.035, 0.7]]) this.tone(233 * m, 232 * m, d, a * v, 'sine', 1); }
     else if (k === 'charge') { this.tone(60, 480, 2.4, 0.2 * v, 'sawtooth', 1); }
     else if (k === 'mega') { this.tone(110, 90, 3, 0.28 * v, 'sawtooth', 1); this.hiss(2600, 700, 3, 0.3 * v, 2, 1, 'bandpass'); }
     else if (k === 'spool') { this.tone(48, 620, 2.7, 0.2, 'sawtooth', 1); this.tone(96, 1240, 2.7, 0.07, 'triangle', 1); this.hiss(200, 5000, 2.7, 0.12, 2, 1, 'bandpass'); }

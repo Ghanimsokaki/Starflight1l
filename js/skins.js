@@ -1,6 +1,6 @@
 // Turns a paint job into materials for a ship, whether it came from a model file or was built from parts.
 import * as THREE from 'three';
-import { plated, weather, dress, gfx } from './materials.js';
+import { plated, weather, gfx } from './materials.js';
 import { LIVERY, FINISHES, paintCode, sheenCode, styleOf } from './liveries.js';
 import { M } from './structures.js';
 const uni = {}, src = {}, cache = {}, white = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); white.needsUpdate = true;
@@ -24,7 +24,7 @@ export function skin(id, fresh) {
     const hot = m.emissive.r + m.emissive.g + m.emissive.b > 0; if (m.name === 'AS_Hull') { o.userData.hull = 'Hull'; return plate({ p: { cell: 2.4, tone: 0.16, win: 0.5, depth: 0.05 }, vc: true }, over(1.75), 0xc9ccd2); }
     const c = m.clone(); c.envMapIntensity = 1; let code = ''; if (c.name === 'AS_Radiator') { c.color.set(0x2a2e36); c.metalness = 0.6; c.roughness = 0.4; c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.6); weather(c, 1.2); } else if (hot) c.emissiveIntensity = Math.min(c.emissiveIntensity, /Emitter|Radiator/.test(c.name) ? 0.9 : /Window/.test(c.name) ? 1.7 : 2.6);
     if (c.name === 'Hull') { code = over(2.5); c.roughness = rough; c.metalness = metal; c.color.setRGB(2.1, 1.9, 1.55); weather(c, 3.4, code, sheen, U); } else if (c.name === 'BluePaint') { code = over(9, true); c.roughness = rough; c.metalness = metal; c.color.set(0x2456ac); weather(c, 2.6, code, sheen, U); } else if (/Dark/.test(c.name)) { c.color.set(0x2b3038); c.metalness = 0.75; c.roughness = 0.5; weather(c, 1.8); }
-    let out = c; if (low) { out = new THREE.MeshLambertMaterial({ name: c.name, map: c.map, color: c.color, emissive: c.emissive, emissiveIntensity: hot ? Math.min(1.2, c.emissiveIntensity) : 0, vertexColors: c.vertexColors, side: c.side }); if (code || sheen && /Hull|Blue/.test(c.name)) dress(out, code, sheen, U); }
+    let out = c; if (low) { out = new THREE.MeshLambertMaterial({ name: c.name, map: c.map, color: c.color, emissive: c.emissive, emissiveIntensity: hot ? Math.min(1.2, c.emissiveIntensity) : 0, vertexColors: c.vertexColors, side: c.side }); if (/Hull|Blue|Dark/.test(c.name)) weather(out, 3, code, sheen, U); }
     if (/Emitter|^Radiator|Drive|Rim|Intake|HotEdge/i.test(c.name)) u.hot.push([out, /Emitter|^Radiator|^Drive/.test(c.name)]); return out;
   };
   for (const [o, m] of parts) { const key = o.userData.mat || m; if (!seen.has(key)) seen.set(key, make(o, m)); o.castShadow = o.receiveShadow = !(m.emissive && m.emissive.getHex()); o.material = seen.get(key); }
