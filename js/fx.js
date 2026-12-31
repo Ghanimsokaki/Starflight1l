@@ -16,11 +16,11 @@ export class FX {
     this.pos = F(3); this.vel = F(3); this.col = F(4); this.dat = F(4); this.life = F(1); this.max = F(1).fill(1); this.s0 = F(1); this.grow = F(1); this.a0 = F(1); this.drag = F(1); this.spin = F(1);
     this.out = [F(3), F(3), F(4), F(4)]; const g = this.geo = quads(0, [['iP', this.out[0], 3], ['iV', this.out[1], 3], ['iC', this.out[2], 4], ['iD', this.out[3], 4]]);   // only live particles are copied out and drawn
     const p = new THREE.Mesh(g, shader({ ...PRE, uniforms: { tP: sheet.sprites, t: clock },
-      vertexShader: `attribute vec3 iP,iV;attribute vec4 iC,iD;varying vec2 u;varying vec4 c;varying vec3 d;void main(){u=position.xy;c=iC;d=iD.yzw;vec4 m=viewMatrix*vec4(iP,1.);float s=iD.x*.5;
+      vertexShader: `attribute vec3 iP,iV;attribute vec4 iC,iD;varying vec2 u;varying vec4 c;flat varying vec3 d;void main(){u=position.xy;c=iC;d=iD.yzw;vec4 m=viewMatrix*vec4(iP,1.);float s=iD.x*.5;
         if(iD.y==2.){vec3 q=(viewMatrix*vec4(iV,0.)).xyz;float L=length(q.xy);vec2 a=L>.001?q.xy/L:vec2(1.,0.);m.xy+=a*u.x*(s+min(L*.034,s*26.))+vec2(-a.y,a.x)*u.y*s;}
         else{float e=iD.y==1.?iD.z*6.283:iD.z*6.283,k=cos(e),l=sin(e);m.xy+=mat2(k,l,-l,k)*u*s;}
         c.a*=smoothstep(2.,24.,-m.z);gl_Position=s>0.?projectionMatrix*m:vec4(2.,2.,2.,1.);}`,
-      fragmentShader: `varying vec2 u;varying vec4 c;varying vec3 d;uniform sampler2D tP;uniform float t;vec3 pic(float i,vec2 q){return texture2D(tP,vec2((mod(i,4.)+q.x*.488+.5)*.25,1.-(floor(i*.25)+.5-q.y*.488)*.25)).rgb;}
+      fragmentShader: `varying vec2 u;varying vec4 c;flat varying vec3 d;uniform sampler2D tP;uniform float t;vec3 pic(float i,vec2 q){return texture2D(tP,vec2((mod(i,4.)+q.x*.488+.5)*.25,1.-(floor(i*.25)+.5-q.y*.488)*.25)).rgb;}
         void main(){float r=length(u);vec4 o;
         if(d.x==0.){float a=pow(max(0.,1.-r),1.8);o=vec4(c.rgb*(1.+a*1.6)*a*c.a,0.);}
         else if(d.x==1.){vec3 q=pic(floor(d.y*3.99),u);float a=q.g*c.a;o=vec4(c.rgb*(.18+1.1*q.b)*a,a);}
@@ -81,13 +81,14 @@ export class FX {
   }
   // from/to may be functions so the beam stays attached to moving ships.
   beam(from, to, color, width, life) { const b = this.beams.find(q => q.life <= 0); if (!b) return; Object.assign(b, { from, to, width: width * 1.5, life, max: life }); b.o.material.uniforms.c.value.copy(color); }
-  ring(p, color, size, life, flat) { const r = this.rings.find(q => q.life <= 0); if (!r) return; Object.assign(r, { life, max: life, size, flat }); r.o.position.copy(p); r.o.material.uniforms.c.value.copy(color); r.o.material.uniforms.z.value = Math.random(); if (flat) r.o.rotation.set(-Math.PI / 2 + rnd(0.25), rnd(0.25), 0); }
+  ring(p, color, size, life, flat, inward) { const r = this.rings.find(q => q.life <= 0); if (!r) return; Object.assign(r, { life, max: life, size, flat, inward }); r.o.position.copy(p); r.o.material.uniforms.c.value.copy(color); r.o.material.uniforms.z.value = Math.random(); if (flat) r.o.rotation.set(-Math.PI / 2 + rnd(0.25), rnd(0.25), 0); }
   // A standing ring of northern lights around something that moves.
   aurora(at, R, life, color) {
     const m = this.lights2 ||= (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true), o = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() }, a: { value: 0 }, t: clock, tG: sheet.grain }, vertexShader: 'varying vec2 u;uniform float t;void main(){u=uv;vec3 p=position;float w=1.+.05*sin(uv.x*25.13+t*1.3)+.03*sin(uv.x*62.8-t*2.1);p.xz*=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: 'varying vec2 u;uniform vec3 c;uniform float a,t;uniform sampler2D tG;void main(){float r=texture2D(tG,vec2(u.x*9.+t*.03,.2)).b,s=texture2D(tG,vec2(u.x*3.-t*.02,.7)).r;float h=.35+.65*s;float y=u.y/h;float k=smoothstep(0.,.06,u.y)*smoothstep(1.,.1,y)*(.25+1.1*r*r);gl_FragColor=vec4(mix(c,vec3(.62,.3,1.),smoothstep(.25,.9,y))*1.7+c*exp(-u.y*16.)*1.2,k*a);}' })); o.visible = false; o.frustumCulled = false; this.scene.add(o); return { o }; })();
     m.at = at; m.life = m.max = life; m.o.scale.set(R, R * 0.62, R); m.o.material.uniforms.c.value.copy(color);
   }
   // A pressure front that bends the light behind it. Drawn by the final grade in main.js; light graphics skip it.
+  // A negative k pulls inwards.
   wave(p, size, life, k = 1) { if (gfx.tier) { this.waves.push({ p: p.clone(), size, life, max: life, k }); if (this.waves.length > 4) this.waves.shift(); } }
   flash(p, color, intensity, life = 0.6) { if (!this.lights.length) return; const L = this.lights[this.lh = (this.lh + 1) % this.lights.length]; L.l.position.copy(p); L.l.color.copy(color); L.i = intensity; L.life = L.max = life; }
   explode(p, r, color, big, vel = ZERO) {
@@ -120,7 +121,7 @@ export class FX {
       m4.makeBasis(v.clone().multiplyScalar(L), w.multiplyScalar(wd), n).setPosition((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); b.o.matrix.copy(m4); b.o.matrixWorldNeedsUpdate = true;
       const u = b.o.material.uniforms; u.a.value = Math.min(1, q * 3); u.t.value = this.t; u.l.value = L; u.s.value = b.width;
     }
-    for (const r of this.rings) { r.life -= dt; if (!(r.o.visible = r.life > 0)) continue; const q = 1 - r.life / r.max, u = r.o.material.uniforms; r.o.scale.setScalar(r.size * (1 - Math.pow(1 - q, 3)) + 0.01); u.a.value = (1 - q) * 0.95; u.k.value = q; if (!r.flat) r.o.quaternion.copy(cam.quaternion); }
+    for (const r of this.rings) { r.life -= dt; if (!(r.o.visible = r.life > 0)) continue; const q = r.inward ? r.life / r.max : 1 - r.life / r.max, u = r.o.material.uniforms; r.o.scale.setScalar(r.size * (1 - Math.pow(1 - q, 3)) + 0.01); u.a.value = (1 - q) * 0.95; u.k.value = q; if (!r.flat) r.o.quaternion.copy(cam.quaternion); }
     for (const q of this.waves) q.life -= dt; if (this.waves.length) this.waves = this.waves.filter(q => q.life > 0);
     const o = this._o ||= new THREE.Object3D();
     this.cd.forEach((c, i) => {
@@ -176,3 +177,5 @@ export function shieldMesh(ext, color) {
   m.tick = (dt, all) => { const u = m.userData; u.live -= dt; m.visible = u.live > 0 || all > 0; for (const h of hits) h.w += dt; mat.uniforms.all.value = all; };
   return m;
 }
+// The sun: a boiling disc inside streaming light.
+export const sunMesh = (color, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, t: clock, tG: sheet.grain }, vertexShader: 'varying vec2 u;void main(){u=position.xy*' + (2 / size).toFixed(6) + ';vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy;gl_Position=projectionMatrix*m;}', fragmentShader: `varying vec2 u;uniform vec3 c;uniform float t;uniform sampler2D tG;void main(){float d=length(u);if(d>.8)discard;vec2 q=u/max(d,1e-3);float R=.15;float z=sqrt(max(0.,1.-d*d/(R*R)));vec2 s=u/(R*(1.+z))*.55;float g=texture2D(tG,s+t*.004).r*.6+texture2D(tG,s*2.3-t*.007).b*.5;float disc=smoothstep(R,R*.96,d);float a=texture2D(tG,q*.22+vec2(t*.0025,-d*.2)).r,b=texture2D(tG,q*.6-vec2(d*.35+t*.004,t*.003)).b;float rays=pow(max(0.,1.-(d-R)/(1.-R)),3.6)*(.12+pow(a,1.6)*.8*(.35+b));float corona=exp(-max(0.,d-R)*15.)*(.55+.9*b);float loop=smoothstep(.02,0.,abs(d-R*(1.03+.12*b)))*pow(a,2.);vec3 o=disc*mix(c*c,mix(c,vec3(1.),.6),smoothstep(.3,.75,g)*(.4+.6*z))*(.35+1.5*g*g*1.6)*(.65+.5*z)*.8+(1.-disc)*(mix(c,vec3(1.),.2)*corona*.7+c*rays*.6+c*loop*1.6);gl_FragColor=vec4(o${gfx.tier ? '' : '*.6'},1.);}` })); m.frustumCulled = false; return m; };

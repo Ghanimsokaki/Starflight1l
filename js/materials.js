@@ -4,9 +4,9 @@ export const clock = { value: 0 };
 // Graphics level: 0 low, 1 medium, 2 high. Set once in gfx.js before any material is made.
 export const gfx = { tier: 2 };
 // Baked surface sheets (tools/surfaces.py). hull and rock hold slopes in red and green and tone in blue; hull's fourth layer numbers the plates.
-export const sheet = Object.fromEntries(['hull', 'rock', 'grain', 'sprites', 'boom', 'boom2'].map(k => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 160, 220]), 1, 1); t.needsUpdate = true; return [k, { value: t }]; }));
+export const sheet = Object.fromEntries(['hull', 'rock', 'grain', 'lights', 'sprites', 'boom', 'boom2'].map(k => { const t = new THREE.DataTexture(new Uint8Array([128, 128, 160, 220]), 1, 1); t.needsUpdate = true; return [k, { value: t }]; }));
 export async function loadSheets(renderer) {
-  const L = new THREE.TextureLoader(), s = gfx.tier ? '' : '-s'; await Promise.all(Object.keys(sheet).map(async k => { const t = await L.loadAsync(`assets/fx/${k}${s}.webp`); t.wrapS = t.wrapT = /boom|sprites/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = k === 'hull' ? [1, 4, 8][gfx.tier] : 1; if (!gfx.tier && /hull|rock/.test(k)) t.minFilter = THREE.LinearMipmapNearestFilter; sheet[k].value = t; }));
+  const L = new THREE.TextureLoader(), s = gfx.tier ? '' : '-s'; await Promise.all(Object.keys(sheet).map(async k => { const t = await L.loadAsync(`assets/fx/${k}${s}.webp`); t.wrapS = t.wrapT = /boom|sprites/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = /hull|lights/.test(k) ? [1, 4, 8][gfx.tier] : 1; if (!gfx.tier && /hull|rock/.test(k)) t.minFilter = THREE.LinearMipmapNearestFilter; sheet[k].value = t; }));
   for (const k in sheet) { renderer.initTexture(sheet[k].value); await new Promise(q => setTimeout(q)); }
 }
 // Custom shaders end with these so they look the same with or without the post-processing chain.
@@ -21,7 +21,7 @@ mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3
 // Reading a baked sheet from an object-space position: pick the axis the surface faces, or blend two on high graphics.
 // slope is how the surface tilts, in object space. Derivatives are taken before the choice so seams stay clean.
 const TILE = `
-uniform sampler2D tS,tR,tG;
+uniform sampler2D tS,tR,tG,tL;
 #ifdef RELIEF
 varying mat3 vNM;
 #endif
@@ -51,7 +51,7 @@ const PAINT_UNI = 'uniform vec3 pA,pB,pC;uniform float pK,pL;uniform sampler2D p
 // surf runs before lighting (may change diffuseColor, roughnessFactor, and SL, the slope of the surface); glow runs after (may add to totalEmissiveRadiance).
 export function patch(mat, surf, glow = '', uni = {}) {
   mat.onBeforeCompile = s => {
-    s.uniforms.uT = clock; Object.assign(s.uniforms, uni, { tS: sheet.hull, tR: sheet.rock, tG: sheet.grain });
+    s.uniforms.uT = clock; Object.assign(s.uniforms, uni, { tS: sheet.hull, tR: sheet.rock, tG: sheet.grain, tL: sheet.lights });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;' + (gfx.tier ? 'varying mat3 vNM;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;vObjN=normal;' + (gfx.tier ? TILE_V : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', ['', '#define RELIEF\n', '#define RELIEF\n#define FINE\n'][gfx.tier] + '#include <common>\nvarying vec3 vObj;varying vec3 vObjN;uniform float uT;' + PAINT_UNI + LIB)
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 SL=vec3(0.);float roughnessShift=0.,metalK=1.;{' + surf + '}')
@@ -69,9 +69,8 @@ const plates = (cell, tone, paint, wear, depth) => !gfx.tier ? `vec4 q=flatTile(
   float grime=texture2D(tG,vObj.xz*.013+vObj.y*.009).r;diffuseColor.rgb*=clamp((tn-.6)*1.45+.86,.1,1.3)*(1.+(fract(id*7.3)-.5)*${f(tone * 1.5)})*mix(1.,.55+.8*grime,${f(0.8 * wear)});
   roughnessShift=(.6-tn)*.5+(fract(id*3.7)-.5)*.3+(grime-.5)*.2;`;
 export function plated(params, { cell = 3, tone = 0.35, win = 0, paint = null, wear = 1, depth = 0.05, paintOver = '', sheen = '', uni = {} } = {}) {
-  return patch(gfx.tier ? new THREE.MeshStandardMaterial(params) : lambert(params), plates(cell, tone, paint, wear, depth) + paintOver, sheen + (win && gfx.tier ? `
-  {vec3 aw=abs(vObjN);vec2 pu=aw.y>.6?vObj.xz:(aw.x>aw.z?vObj.zy:vObj.xy);float fw=max(length(dFdx(pu)),length(dFdy(pu)));vec2 k=pu*vec2(.95,1.25);vec2 b=fract(k)-.5;float band=step(.6,h3(vec3(floor(k.y),floor(pu.x*.04),7.)));float on=step(${f(1 - win)},h3(vec3(floor(k),4.)))*band;float wf=clamp(1.5-fw*2.2,0.,1.);
-  float px=smoothstep(.34,.26,abs(b.x))*smoothstep(.24,.16,abs(b.y));totalEmissiveRadiance+=mix(vec3(1.,.74,.42),vec3(.7,.86,1.),step(.7,h3(vec3(floor(k),9.))))*on*step(aw.y,.75)*mix(.08,px,wf)*2.4;}` : ''), uni);
+  return patch(gfx.tier ? new THREE.MeshStandardMaterial(params) : lambert(params), plates(cell, tone, paint, wear, depth) + paintOver, sheen + (win ? `
+  if(abs(vObjN.y)<.72){vec4 w=flatTile(tL,vObj,vObjN,${f(1 / (cell * 4.6))});float g=texture2D(tG,vObj.xz*${f(0.045 / cell)}+vObj.y*${f(0.06 / cell)}).r;float on=smoothstep(${f(0.86 - win)},${f(1.02 - win)},g);vec3 c=mix(vec3(1.,.72,.38),vec3(.66,.85,1.),w.g);totalEmissiveRadiance+=c*(w.r*w.r*${gfx.tier ? '2.7' : '1.3'}+w.b*.07)*on;}` : ''), uni);
 }
 // The same sheet on top of a material that came with its own texture.
 export function weather(m, cell = 3.4, paintOver = '', sheen = '', uni = {}) { return patch(m, plates(cell, 0.2, null, 0.5, 0.05) + paintOver, sheen, uni); }

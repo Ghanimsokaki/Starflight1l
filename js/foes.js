@@ -95,6 +95,19 @@ const MAKE = {
     const rock = [limb([V(-34, 0, 0), V(-12, 2, 0), V(12, 1, 0), V(38, -1, 0)], 5.4, 4.4, 'leaf', 6)], plate = [], ember = [orb(3.6, 8, 2, 0, 1.6), orb(2.4, -33)];
     for (const s of [1, -1]) { rock.push(limb([V(-16, 2, 3 * s), V(-4, 13, 17 * s), V(14, 13, 25 * s), V(44, 1, 13 * s)], 7, 1.3, 'claw', 5, 16)); rock.push(limb([V(-18, -1, 3 * s), V(-10, -9, 16 * s), V(6, -10, 23 * s), V(34, -3, 10 * s)], 6, 1.2, 'claw', 5, 14)); for (let i = 0; i < 4; i++) plate.push(limb([V(-14 + i * 7, 9 + i, (12 + i * 3) * s), V(-28 + i * 6, 14 + i, (18 + i * 3) * s), V(-46 + i * 5, 13 + i * 2, (17 + i * 4) * s)], 2.3, 0.7)); } return build({ rock, plate, ember }, 0.13);
   },
+  // Two tattered wings and a hunger.
+  moth() {
+    const g = build({ rock: [limb([V(-8, 0, 0), V(-1, 0.4, 0), V(8, 0, 0)], 1.9, 1.7, 'leaf', 6, 8)], plate: [limb([V(7, 1, 0.8), V(11, 3, 2.4), V(14, 3, 4)], 0.4, 0.3), limb([V(7, 1, -0.8), V(11, 3, -2.4), V(14, 3, -4)], 0.4, 0.3)], ember: [orb(1.9, 6.4), orb(1.2, -8)] }, 0.35);
+    for (const s of [1, -1]) { const w = build({ rock: [limb([V(3, 0, 0), V(6, 0.6, 7 * s), V(1, 0.4, 14 * s), V(-7, 0, 16 * s)], 3.6, 0.35, 'leaf', 5, 9)], plate: [limb([V(-3, 0, 0), V(-7, 0, 6 * s), V(-13, 0, 9 * s)], 2.8, 0.3, 'leaf', 5, 7)] }, 0.35); w.userData.sway = [['x', 0.62 * s, 9, 0]]; w.rotation.x = -0.25 * s; g.add(w); } return g;
+  },
+  // A cathedral that learned to fly: a burning nave, buttresses like ribs, three broken spires.
+  basilica() {
+    const rock = [limb([V(-150, -8, 0), V(-60, -12, 0), V(40, -12, 0), V(128, -4, 0)], 26, 15, 'leaf', 8, 26), limb([V(96, -4, 0), V(132, 8, 0), V(158, 2, 0)], 15, 13, 'claw', 7)], plate = [], ember = [orb(13, 92, 14, 0), orb(9, -148)];
+    for (let i = 0; i < 9; i++) { const x = -104 + i * 23, h = 46 - Math.abs(i - 4) * 2.4; for (const s of [1, -1]) { rock.push(limb([V(x, -14, 15 * s), V(x - 3, 12, 34 * s), V(x - 1, h, 19 * s), V(x, h + 11, 0)], 5.4, 3.4, 'leaf', 6, 14)); plate.push(limb([V(x - 2, 8, 32 * s), V(x - 12, 4, 47 * s), V(x - 30, -8, 56 * s)], 3.4, 1.5)); } if (i < 8) ember.push(orb(6.4, x + 11, 16, 0, 1.5)); }
+    for (const [x, h, w] of [[-86, 92, 9], [-28, 128, 11], [32, 104, 9]]) { rock.push(limb([V(x, 34, 0), V(x + 2, 34 + h * 0.5, 0), V(x - 3, 34 + h, 0)], w, w, 'claw', 6, 16)); for (let i = 0; i < 4; i++) plate.push(turn(limb([V(6, 0, 0), V(15, 16, 0), V(9, 36, 0)], 2.6, 1.3), 'Y', i * Math.PI / 2 + 0.4).translate(x, 44, 0)); ember.push(orb(3.4, x - 3, 38 + h, 0)); }
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; plate.push(limb([V(104, 14 + Math.sin(a) * 17, Math.cos(a) * 17), V(108, 14 + Math.sin(a) * 26, Math.cos(a) * 26), V(102, 14 + Math.sin(a + 0.3) * 34, Math.cos(a + 0.3) * 34)], 2.4, 1.4, 'leaf', 5, 7)); }
+    for (const s of [1, -1]) { rock.push(limb([V(-60, -14, 18 * s), V(-70, -8, 70 * s), V(-22, -4, 104 * s), V(58, -10, 116 * s)], 13, 4, 'claw', 6, 18)); ember.push(orb(5, -48, -6, 84 * s)); } for (let i = 0; i < 6; i++) rock.push(limb([V(-96 + i * 32, -22, 0), V(-92 + i * 32, -46, 0), V(-74 + i * 32, -64 + i * 3, 0)], 5, 3)); return build({ rock, plate, ember }, 0.035);
+  },
   spire() {
     const rock = [limb([V(0, -120, 0), V(3, -40, 0), V(-2, 40, 0), V(0, 130, 0)], 15, 15, 'leaf', 6, 20)], plate = [];
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; rock.push(turn(limb([V(6, -20, 0), V(40, -34, 0), V(56, 0, 0), V(34, 46, 0)], 8, 4), 'Y', a)); plate.push(turn(limb([V(6, 40, 0), V(26, 60, 0), V(28, 98, 0)], 5, 2.4), 'Y', a + 0.6)); }

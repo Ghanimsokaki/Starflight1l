@@ -62,6 +62,22 @@ def hull(n=1024, seed=4):
     tone += -hollow * 0.55 + edge * 0.3 + (big - 0.5) * 0.24 + (mid - 0.5) * 0.18 + (fine - 0.5) * 0.12 - np.clip(streak - 1, 0, 3) * 0.05 + np.clip(-streak - 1.6, 0, 3) * 0.05
     dn = lambda a: a.reshape(n, S, n, S).mean((1, 3)); return np.dstack([pack(dn(hs) + dn(fine) * 0.05 + dn(mid) * 0.05, dn(tone), 1.15), 0.6 + 0.4 * ident[::S, ::S]])
 
+# ---- windows: decks of rooms, some lit. red how bright, green warm to cool, blue the wash of light around them
+def lights(n=512, decks=12):
+    r = np.random.default_rng(21); a = np.zeros((n, n), f32); c = np.zeros((n, n), f32); H = n // decks; X = np.arange(n)
+    for d in range(decks):
+        x, y = int(r.uniform(0, n)), d * H; end = x + n
+        while x < end:
+            kind, run = r.random(), int(r.integers(2, 9)); cool = r.random() < 0.3; gap = int(r.integers(8, 70))
+            w, h, sp = (9, 11, 17) if kind < 0.4 else (5, 18, 11) if kind < 0.62 else (40, 6, 46) if kind < 0.8 else (9, 9, 19)
+            if kind >= 0.62 and kind < 0.8: run = max(1, run // 3)
+            for i in range(run):
+                on = r.random() < 0.72; v = r.uniform(0.45, 1) if on else 0.05; x0, y0 = x + i * sp, y + (H - h) // 2; yy, xx = np.mgrid[0:h, 0:w]
+                m = (np.hypot(xx - w / 2 + .5, yy - h / 2 + .5) < w / 2).astype(f32) if kind >= 0.8 else np.ones((h, w), f32); m *= 0.78 + 0.22 * (yy < h * 0.45)
+                q = np.ix_((np.arange(y0, y0 + h)) % n, (np.arange(x0, x0 + w)) % n); a[q] = np.maximum(a[q], m * v); c[q] = 0.85 if cool else 0.12 + 0.2 * r.random()
+            x += run * sp + gap
+    wash = gaussian_filter(a, 7, **W); return np.stack([gaussian_filter(a, 0.5, **W), np.where(a > 0.02, c, 0.2), np.clip(wash * 1.6, 0, 1)], -1)
+
 # ---- rock: ridges, pits and grit
 def rock(n=512):
     a, b, c, d = noise(n, 31, 2, 1.9), noise(n, 32, 5, 1.5), noise(n, 33, 14, 1.2), noise(n, 34, 40, 0.8); rid = 1 - np.abs(b * 2 - 1); r = np.random.default_rng(5); pits = np.zeros((n, n), f32); Y, X = np.mgrid[0:n, 0:n]
@@ -89,8 +105,8 @@ def sprites(c=256):
     q = np.clip(1 - np.abs(y) / (0.05 + 0.5 * np.clip(1 - np.abs(x + 0.2), 0, 1) ** 2 * (x > -0.95)), 0, 1); cell(11, np.clip(q ** 1.5 * np.clip(1.1 - np.abs(x), 0, 1) * (0.7 + 0.6 * n1) + core * 0.6, 0, 1))   # muzzle flash
     for i in (12, 13): n1, n2 = noise(c, 95 + i, 3, 1.5), noise(c, 105 + i, 7, 1.1); r = d + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.4; cell(i, gaussian_filter(np.clip((0.72 - r) * 1.7, 0, 1) ** 1.4, 4))   # licks of flame
     cell(14, np.exp(-(d * 2.6) ** 2)); cell(15, np.clip(np.exp(-((d - 0.7) * 11) ** 2), 0, 1)); return sh
-save(hull(), 'hull'); print('hull', flush=True); save(rock(), 'rock'); save(grain(), 'grain'); save(sprites(), 'sprites'); print('done')
+save(hull(), 'hull'); print('hull', flush=True); save(lights(), 'lights'); save(rock(), 'rock'); save(grain(), 'grain'); save(sprites(), 'sprites'); print('done')
 # Smaller copies for light graphics, and the compressed files the game loads.
 if len(sys.argv) > 2:
-    for n, q in (('hull', 90), ('rock', 90), ('grain', 92), ('sprites', 90)):
+    for n, q in (('hull', 90), ('rock', 90), ('lights', 88), ('grain', 92), ('sprites', 90)):
         im = Image.open(f'{out}/{n}.png'); im.save(f'{sys.argv[2]}/{n}.webp', quality=q, method=6, alpha_quality=100, exact=True); im.resize((im.width // 2, im.height // 2), Image.BOX).save(f'{sys.argv[2]}/{n}-s.webp', quality=q, method=6, alpha_quality=100, exact=True)

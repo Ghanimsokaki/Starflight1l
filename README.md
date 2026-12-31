@@ -1,6 +1,6 @@
 # Heliopause
 
-A 3D starship combat game for the browser. You captain one of twenty-four starships against the Ember Tithe, who cage dying stars and burn them.
+A 3D starship combat game for the browser. You captain one of thirty-two starships against the Ember Tithe, who cage dying stars and burn them.
 
 It is an original game in the tactical starship genre: its story, enemy fleet, interface, sounds and missions were made for this project.
 
@@ -18,7 +18,9 @@ Then open http://localhost:8000. It also runs as it is on GitHub Pages.
 
 **Explore the Reach** is an open world: sixteen star systems, fifty-nine worlds and the open space between them. Fly anywhere, dock at stations for contracts, ships and refits, scan what you find, survey worlds, and pick your own fights. Set out from the title screen; there is no mission to choose. Story battles are offered at docks.
 
-Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, Cetus swallows small ships whole, and so on.
+Every ship has its own colours, surface pattern, gun power and special ability. Anti Solar siphons shields, Corona burns, Eclipse freezes, Equinox throws lightning, Cetus swallows small ships whole, and so on. The eight ships of the Menagerie are alive: the snake slithers, the phoenix beats its wings, the dragon breathes fire.
+
+**All ships** on the title screen and at docks opens the whole fleet, with what each ship does and what it costs.
 
 **Walk your ship.** Press L to leave the captain's chair and explore in first person: bridge, cabin, garden, workshop, cargo hold and engine room. The crew flies and fights while you are away. Heavy hits break things inside; go and fix them.
 
@@ -26,7 +28,7 @@ Every ship has its own colours, surface pattern, gun power and special ability. 
 
 **Call in ships.** Press K to bring in any enemies you like, or friends to fly with you. Distress calls and wanted ships also turn up on their own.
 
-**Paint shop.** Press Paint on any ship to pick a texture (the original look, 30 patterns, or a picture of your own), your own colours, light colour and finish.
+**Paint shop.** Press Paint on any ship to pick a texture (the original look, 38 patterns, or a picture of your own), your own colours, light colour and finish.
 
 **Shipyard.** Press Build a ship to design your own from hulls, wings, engines, noses, bridges and fittings. Choose its guns, gun power, special ability and strengths, then fly it. Share codes let friends load your design.
 
@@ -34,7 +36,7 @@ Paint, pictures and designs are kept in the browser on your device.
 
 **First steps.** A short guide in the corner teaches one thing at a time: steering, docking, contracts, fighting, walking your ship and warping. Hide it at any time, or bring it back in Settings.
 
-**Settings** (on the title screen, in the top bar and in the pause menu) hold enemy strength, music and effects volume, look speed, camera shake, damage numbers and graphics. Graphics are chosen for your device unless you pick a level. You can also copy your progress as a save code and load it in another browser.
+**Settings** (on the title screen, in the top bar and in the pause menu) hold enemy strength, music and effects volume, look speed, camera shake, slow motion, damage numbers and graphics. Graphics are chosen for your device unless you pick a level. You can also copy your progress as a save code and load it in another browser.
 
 | Key | Action |
 | --- | --- |
@@ -62,7 +64,8 @@ Paint, pictures and designs are kept in the browser on your device.
 - `js/data.js`: every ship, weapon, ability, upgrade and mission. Change balance or add missions here.
 - `js/foes.js`: the enemy ships, built in code
 - `js/structures.js`: stations, shipyard, habitat ring, gate and freighters
-- `js/ships.js`: the eighteen fleet ships built in code, scavengers and civilian traffic
+- `js/ships.js`: eighteen fleet ships built in code, scavengers and civilian traffic
+- `js/beasts.js`, `js/motion.js`: the eight living ships, and how wings, necks and tails move
 - `js/liveries.js`: each ship's paint, pattern, glow and gun power
 - `js/deck.js`: the inside of the ship, its crew and walking
 - `js/builder.js`: shipyard parts and the code that turns a design into a ship

@@ -1,6 +1,7 @@
 // The yard's newer ships, scavenger craft and civilian traffic. All built from lofted hulls and parts, facing +X.
 import * as THREE from 'three';
 import { Kit, ringOf } from './structures.js';
+import { BEASTS } from './beasts.js';
 const P = Math.PI, C = Math.cos, S = Math.sin;
 const curveTube = (k, mat, fn, r, n, closed) => { const pts = [...Array(n)].map((_, i) => new THREE.Vector3(...fn(i / n))); k.add(mat, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), n * 3, r, 12, closed)); };
 
@@ -111,6 +112,12 @@ export const SHIPS = {
     k.loft('navy', [[-26, 5, 2, 17, 2.6], [-8, 8, 4, 19.6, 2.5], [12, 6, 3, 19.4, 2.4], [24, 1.4, 1, 17.6, 2]]).box('cool', 0.7, 1.5, 7, 13.4, 22, 0).ring('ion', 3, 0.5, 34, 19.8, 0, P / 2);
     k.both(s => { k.loft('hull', [[-112, 0.6, 0.4, 9, 2, 40 * s], [-104, 4, 0.9, 8.6, 2, 33 * s], [-94, 8, 1.6, 7.4, 2, 18 * s], [-84, 6, 2.4, 6.4, 2, 5 * s]], 20); k.loft('hull', [[-14, 0.8, 0.5, -17, 2, 52 * s], [0, 5, 1.1, -13, 2, 42 * s], [18, 8, 2, -8, 2, 28 * s], [28, 5, 2.6, -5, 2, 18 * s]], 20); k.ball('sunny', 1.8, 60, 3.6, s * 15.4).ring('brass', 2.8, 0.5, 60, 3.6, s * 15.4, 0, s * 0.35); for (let i = 0; i < 4; i++) k.gun(-34 + i * 20, 13.6 + (i % 3 ? 2.4 : 0), s * 11, 1.3); for (let i = 0; i < 3; i++) k.box('warm', 17, 0.6, 0.5, -36 + i * 27, 1.6, s * (17.8 + (i ? 4 : 0))); k.drive(-94, 7, s * 14, 3.4).drive(-101, 8.2, s * 26, 2.4); }); return k.drive(-93, 6, 0, 4.2).done();
   },
+  // Vulture: a hunched hangar with a hooked crane for a neck and wings of other people's hulls.
+  vulture() {
+    const k = new Kit(); k.loft('scrap', [[-52, 9, 9, 0, 4], [-30, 16, 14, 2, 4], [6, 17, 13, 3, 4], [26, 11, 9, 5, 4]]).box('rust', 40, 5, 24, -14, 17, 0).box('scrap', 16, 9, 12, -30, 23, 5).box('steel', 26, 7, 25, 2, -11, 0).box('acid', 0.7, 5, 19, 15.6, -10, 0).box('rust', 22, 12, 7, -20, 0, 18).box('scrap', 14, 10, 6, 4, 2, -18).clutter(16, 14, 8, 9, 6);
+    const n = k.joint(24, 7, 0, [['z', 0.06, 0.7, 0], ['y', 0.07, 0.5, 1, 0.1]]); n.truss('steel', [0, 0, 0], [24, 17, 0], 3, 7, 0.6).truss('steel', [24, 17, 0], [44, 8, 0], 2.4, 6, 0.5).loft('rust', [[40, 5, 5, 6, 4], [52, 6, 5, 5, 4], [62, 3, 3, 2, 3], [70, 0.6, 0.8, -4, 2]]).box('acid', 0.6, 1.8, 7, 57, 8, 0).cyl('steel', 1, 1.2, 14, 62, 0, 4, 0, 0, P / 2);
+    for (const s of [1, -1]) { const w = k.joint(-6, 10, 14 * s, [['x', 0.06 * s, 0.7, 0]], s * -0.12); w.truss('steel', [0, 0, 0], [-8, 5, 62 * s], 2.4, 12, 0.6); for (let i = 0; i < 6; i++) w.box(['rust', 'scrap', 'grey', 'scrap', 'rust', 'blue'][i], 34 - i * 3, 0.9, 9.4, -20 + (i % 2) * 4, 1.4 + i * 0.8, (7 + i * 10) * s, 0, s * 0.05 * (i % 3 - 1), 0.03 * (i % 2 ? 1 : -1)); w.ball('acid', 1.2, -8, 6, 63 * s); k.drive(-53, 0, s * 6, 3.6); } return k.drive(-53, 8, 0, 3).done();
+  },
   // Jackdaw: a stolen missile rack with an engine on the wrong end of a crane.
   jackdaw() { const k = new Kit(); k.box('scrap', 26, 8, 9, -6, 0, 0).box('rust', 12, 10, 6, -12, 3, 5).loft('scrap', [[6, 5, 4, 0, 5], [16, 4, 3.4, 0, 4], [24, 1, 1.4, 0, 3]]); for (const [y, z] of [[7, 9], [7, 14], [2.4, 9], [2.4, 14]]) k.cyl('steel', 2, 2, 20, 2, y, z, 0, 0, P / 2).cyl('acid', 1.3, 1.3, 0.5, 12.2, y, z, 0, 0, P / 2); k.box('rust', 22, 1, 13, 1, 9.6, 11.5).truss('steel', [-4, 4, -4], [-14, 6, -24], 2.4, 6, 0.4).box('scrap', 9, 6, 6, -15, 6, -25).box('acid', 0.5, 1.6, 4, 17.4, 2.6, 0).clutter(8, 5, 5, 6, 4); return k.drive(-21, 0, 0, 2.6).drive(-20, 6, -25, 2).done(); },
   // Scavengers: whatever still flies, welded to whatever still shoots.
@@ -125,3 +132,4 @@ export const SHIPS = {
   yacht() { const k = new Kit(); k.loft('ivory', [[-26, 1.4, 1.6, 0, 2.4], [-12, 3.4, 2.8, 0, 2.2], [10, 2.6, 2.2, 0.2, 2.1], [28, 0.3, 0.3, 0, 2]]).loft('blue', [[-14, 1.6, 1, 2.6, 2.4], [0, 2, 1.4, 3, 2.2], [9, 0.4, 0.4, 2.4, 2]]).box('cool', 2, 0.4, 1.8, 6, 3.4, 0); for (const a of [P / 2, P * 7 / 6, P * 11 / 6]) { const q = new THREE.Shape(); q.moveTo(10, 3); q.quadraticCurveTo(-4, 20, -22, 42); q.quadraticCurveTo(-18, 18, -14, 3); const g = new THREE.ExtrudeGeometry(q, { depth: 0.2, bevelEnabled: false, curveSegments: 12 }); g.rotateX(P / 2 - a); k.add('cell', g).strut('brass', [10, S(a) * 3, C(a) * 3], [-22, S(a) * 42, C(a) * 42], 0.35); } return k.drive(-27, 0, 0, 1.6).done(); },
   miner() { const k = new Kit(); k.box('rust', 26, 11, 14, -8, 0, 0).loft('ivory', [[5, 6, 5, 1, 4], [13, 5, 4, 1, 3], [18, 2, 2, 1, 2]]).box('warm', 0.5, 1.6, 7, 17, 2.4, 0).cyl('grey', 7, 7, 18, -10, 10, 0, 0, 0, P / 2); k.both(s => k.strut('grey', [4, -2, s * 7], [22, -7, s * 13], 1.1).strut('grey', [22, -7, s * 13], [33, -3, s * 6], 0.9).ball('gold', 1.2, 33, -3, s * 6)); return k.drive(-22, 0, 4, 2).drive(-22, 0, -4, 2).done(); },
 };
+Object.assign(SHIPS, BEASTS);

@@ -1,6 +1,6 @@
 // Backdrop: nebula (baked once per mission to a cube map), planet, sun, asteroids and drifting dust.
 import * as THREE from 'three';
-import { glowTex } from './fx.js';
+import { glowTex, sunMesh } from './fx.js';
 import { sheet, clock, shader, gfx, stoneMat } from './materials.js';
 const stone = () => stoneMat(gfx.tier ? 0x8d7c70 : 0x857468, 0.42, 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.17,.11)*(.4+1.1*q.b),smoothstep(.5,.75,texture2D(tG,vObj.xy*.21+vObj.z*.13).r)*.6);');
 const N = `float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -24,7 +24,7 @@ void main(){
  float hx=texture2D(HM,u+vec2(tx*1.5,0.)).r-texture2D(HM,u-vec2(tx*1.5,0.)).r,hy=texture2D(HM,u+vec2(0.,tx*3.)).r-texture2D(HM,u-vec2(0.,tx*3.)).r;Nn=normalize(N0-(T*hx-Bt*hy)*rough);
 #endif
  float cl=texture2D(B,u+vec2(t*.0006,0.)).b,cs=texture2D(B,u+vec2(t*.0006+.0016,.0016)).b;float flat0=dot(N0,L),d=dot(Nn,L);float day=smoothstep(-.08,.22,flat0),night=smoothstep(.06,-.14,flat0);float dif=max(0.,d)*day;
- vec3 V=normalize(vw),Hh=normalize(L+V);vec3 tint=mix(vec3(1.,.42,.18),vec3(1.),smoothstep(-.02,.3,flat0));vec3 o=col*dif*tint*sun*1.3*(1.-cs*.55);float nh=max(0.,dot(N0,Hh));o+=sun*tint*b.r*day*(pow(nh,520.)*.75+pow(nh,70.)*.2+pow(nh,14.)*.06)*(.55+.9*det.b)*(1.-cl);
+ vec3 V=normalize(vw),Hh=normalize(L+V);vec3 tint=mix(vec3(1.,.42,.18),vec3(1.),smoothstep(-.02,.3,flat0));vec3 o=col*dif*tint*sun*1.3*(1.-cs*.55);float nh=max(0.,dot(N0,Hh));o+=sun*tint*b.r*day*(pow(nh,620.)*.6+pow(nh,90.)*.09+pow(nh,14.)*.035)*(.55+.9*det.b)*(1.-cl);
  o=mix(o,vec3(.92,.94,.97)*sun*max(0.,flat0+.05)*tint*(.8+.4*cl)*1.05,cl*.94);
 #ifdef PIECES
  o+=vec3(1.,.2,.03)*smoothstep(.45,.9,b.g)*1.2;
@@ -52,8 +52,6 @@ const sky360 = scene => {
   const g = new THREE.SphereGeometry(100, 72, 40), q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setX(i, 1 - q.getX(i));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { m: { value: null } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}', fragmentShader: 'varying vec2 u;uniform sampler2D m;void main(){gl_FragColor=vec4(texture2D(m,u).rgb,1.);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.renderOrder = -10; scene.add(m); return m;
 };
-// The sun: a boiling disc inside streaming light.
-const sunMesh = (color, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, t: clock, tG: sheet.grain }, vertexShader: 'varying vec2 u;void main(){u=position.xy*' + (2 / size).toFixed(6) + ';gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform vec3 c;uniform float t;uniform sampler2D tG;void main(){float d=length(u);if(d>.8)discard;vec2 q=u/max(d,1e-3);float R=.15;float z=sqrt(max(0.,1.-d*d/(R*R)));vec2 s=u/(R*(1.+z))*.55;float g=texture2D(tG,s+t*.004).r*.6+texture2D(tG,s*2.3-t*.007).b*.5;float disc=smoothstep(R,R*.96,d);float a=texture2D(tG,q*.22+vec2(t*.0025,-d*.2)).r,b=texture2D(tG,q*.6-vec2(d*.35+t*.004,t*.003)).b;float rays=pow(max(0.,1.-(d-R)/(1.-R)),3.6)*(.12+pow(a,1.6)*.8*(.35+b));float corona=exp(-max(0.,d-R)*15.)*(.55+.9*b);float loop=smoothstep(.02,0.,abs(d-R*(1.03+.12*b)))*pow(a,2.);vec3 o=disc*mix(c*c,mix(c,vec3(1.),.6),smoothstep(.3,.75,g)*(.4+.6*z))*(.35+1.5*g*g*1.6)*(.65+.5*z)*.8+(1.-disc)*(mix(c,vec3(1.),.2)*corona*.7+c*rays*.6+c*loop*1.6);gl_FragColor=vec4(o${gfx.tier ? '' : '*.6'},1.);}` })); m.userData.sun = true; return m; };
 
 // Where a broken world split.
 const SEEDS = [[-0.6, -0.5, -0.4], [-0.2, 0.7, -0.6], [0.1, -0.7, 0.6], [0.75, 0.35, 0.5], [-0.35, 0.35, 0.85], [0.85, -0.4, 0.05], [0.3, 0.9, 0.35]].map(q => new THREE.Vector3(...q).normalize());
@@ -88,7 +86,7 @@ export class World {
     this.field(rocks, seed); if (same) return;
     const bg = this.cache[sky.files.sky].tex; bg.mapping = THREE.EquirectangularReflectionMapping; (this.dome ||= sky360(this.scene)).material.uniforms.m.value = bg; if (this.pm) { this.env?.dispose(); this.env = this.pm.fromEquirectangular(bg); this.scene.environment = this.env.texture; this.scene.environmentIntensity = 2.2; }
     for (const o of [...this.far.children]) { this.far.remove(o); o.traverse(q => { if (q.isMesh) { q.geometry.dispose(); q.material.dispose(); } }); }
-    sky.bodies.forEach((b, i) => this.body(b, i + 1, sky.files.bodies[i])); const at = this.dir.clone().multiplyScalar(6000); { const m = sunMesh(sky.sun, 2300); m.position.copy(at); m.lookAt(0, 0, 0); this.far.add(m); } for (const [z, k] of [[2900, 0.2]]) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(sky.sun).multiplyScalar(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); q.scale.setScalar(z); q.position.copy(at); this.far.add(q); } this.trim();
+    sky.bodies.forEach((b, i) => this.body(b, i + 1, sky.files.bodies[i])); const at = this.dir.clone().multiplyScalar(6000); { const m = sunMesh(sky.sun, 2300); m.position.copy(at); this.far.add(m); } for (const [z, k] of [[2900, 0.2]]) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(sky.sun).multiplyScalar(k), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); q.scale.setScalar(z); q.position.copy(at); this.far.add(q); } this.trim();
   }
   // Bodies are painted ahead of time by tools/bake.mjs (colour, water/lights/clouds, height) and only lit here.
   body(p, seed, files) {
@@ -125,5 +123,5 @@ export class World {
     this.fk = (this.fk || 0) + (on - (this.fk || 0)) * Math.min(1, dt * 9); const x = d.dot(new V3(m[0], m[1], m[2])) / Math.max(0.2, c), y = d.dot(new V3(m[4], m[5], m[6])) / Math.max(0.2, c), edge = Math.max(0, 1 - Math.hypot(x, y) * 0.75), tint = new THREE.Color(this.sky.sun);
     for (const q of F) { const { at, size } = q.userData, a = this.fk * edge * (at === 1 ? 0.5 : 0.13); q.visible = a > 0.004; if (!q.visible) continue; q.material.opacity = a; if (at === 1) q.material.color.copy(tint); q.position.copy(cam.position).addScaledVector(fwd, 10).addScaledVector(new V3(m[0], m[1], m[2]), x * at * 10).addScaledVector(new V3(m[4], m[5], m[6]), y * at * 10); q.scale.setScalar(size * (at === 1 ? 1.6 : 1) * 2); }
   }
-  update(cam, focus, dt = 0) { if (this.sky) this.flare(cam, dt); this.stars.position.copy(cam.position); for (const b of this.far.children) if (b.userData.sun) b.quaternion.copy(cam.quaternion); else if (b.isGroup) b.children[0].rotation.y += dt * (b.children[0].userData.rot || 0); this.key.target.position.copy(focus); this.key.position.copy(cam.position); this.key.position.y += 60; this.far.position.copy(cam.position).multiplyScalar(0.92); this.dust.material.uniforms.o.value.copy(cam.position); this.sun.target.position.copy(focus); this.sun.position.copy(focus).addScaledVector(this.dir, 600); }
+  update(cam, focus, dt = 0) { if (this.sky) this.flare(cam, dt); this.stars.position.copy(cam.position); for (const b of this.far.children) if (b.isGroup) b.children[0].rotation.y += dt * (b.children[0].userData.rot || 0); this.key.target.position.copy(focus); this.key.position.copy(cam.position); this.key.position.y += 60; this.far.position.copy(cam.position).multiplyScalar(0.92); this.dust.material.uniforms.o.value.copy(cam.position); this.sun.target.position.copy(focus); this.sun.position.copy(focus).addScaledVector(this.dir, 600); }
 }

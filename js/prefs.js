@@ -2,10 +2,10 @@
 import { DIFFS } from './data.js';
 import { audio } from './audio.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const BASE = { music: 0.7, fx: 0.8, look: 1, invert: false, shake: true, numbers: true };
+const BASE = { music: 0.7, fx: 0.8, look: 1, invert: false, shake: true, numbers: true, slow: true };
 export const set = { ...BASE };
 const num = (v, a, b, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d;
-export function readSettings(v) { const s = v && typeof v === 'object' ? v : {}; for (const k of ['music', 'fx']) set[k] = num(s[k], 0, 1, BASE[k]); set.look = num(s.look, 0.3, 2.5, 1); for (const k of ['invert', 'shake', 'numbers']) set[k] = typeof s[k] === 'boolean' ? s[k] : BASE[k]; }
+export function readSettings(v) { const s = v && typeof v === 'object' ? v : {}; for (const k of ['music', 'fx']) set[k] = num(s[k], 0, 1, BASE[k]); set.look = num(s.look, 0.3, 2.5, 1); for (const k of ['invert', 'shake', 'numbers', 'slow']) set[k] = typeof s[k] === 'boolean' ? s[k] : BASE[k]; }
 
 // A save may come from another device or another person, so every field is checked before it is used.
 export function tidy(save, known) {
@@ -29,7 +29,7 @@ export function openPrefs(api) {
   chips('Enemy strength', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), save.diff, k => { save.diff = k; keep(); note.textContent = api.flying ? 'Takes effect the next time you set out.' : ''; }); const note = el('p', 'note'); box.append(note);
   box.append(el('h3', '', 'Sound')); range('p-music', 'Music', 'music', 0, 1); range('p-fx', 'Effects', 'fx', 0, 1, () => { audio.start(); audio.play('ability'); });
   box.append(el('h3', '', 'Looking around')); range('p-look', 'Look speed', 'look', 0.3, 2.5); tick('p-inv', 'Flip up and down', set.invert, v => { set.invert = v; store(); });
-  box.append(el('h3', '', 'On screen')); tick('p-shake', 'Camera shake', set.shake, v => { set.shake = v; store(); }); tick('p-num', 'Damage numbers', set.numbers, v => { set.numbers = v; store(); }); tick('p-guide', 'First steps guide', save.guide < STEPS.length, v => { save.guide = v ? 0 : 99; save.did = 0; keep(); api.changed(); });
+  box.append(el('h3', '', 'On screen')); tick('p-shake', 'Camera shake', set.shake, v => { set.shake = v; store(); }); tick('p-slow', 'Slow motion on big kills', set.slow, v => { set.slow = v; store(); }); tick('p-num', 'Damage numbers', set.numbers, v => { set.numbers = v; store(); }); tick('p-guide', 'First steps guide', save.guide < STEPS.length, v => { save.guide = v ? 0 : 99; save.did = 0; keep(); api.changed(); });
   chips('Graphics', [['auto', `Auto (${api.levels[api.tier]})`], ...api.levels.map(q => [q, q[0].toUpperCase() + q.slice(1)])], save.gfx, k => { if (k !== save.gfx) api.regfx(k); });
   box.append(el('p', 'note', 'Changing graphics reloads the game. Progress is kept.'));
   box.append(el('h3', '', 'Your save')); box.append(el('p', 'note', 'Progress is kept in this browser only. Copy the code to keep a backup or to carry on somewhere else.'));
